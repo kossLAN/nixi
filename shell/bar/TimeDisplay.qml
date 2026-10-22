@@ -8,7 +8,7 @@ StyledText {
     id: text
     color: ShellSettings.colors.active.windowText
     text: `${hours}:${minutes} ${ap}`
-    font.pointSize: ShellSettings.sizing.barHeight / 2.5
+    font.pixelSize: ShellSettings.tokens.fontBar
     verticalAlignment: Text.AlignVCenter
 
     property string ap: sysClock.hours >= 12 ? "PM" : "AM"

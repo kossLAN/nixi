@@ -6,13 +6,12 @@ import qs
 import qs.launcher
 import qs.widgets
 
-import qs.launcher.settings.chat
 import qs.launcher.settings.volume
 
 LauncherBacker {
     id: root
 
-    icon: "settings"
+    icon: "configure"
 
     switcherParent: switcherParent
 
@@ -22,26 +21,27 @@ LauncherBacker {
         implicitHeight: 650
 
         SettingsManager {
-            anchors {
-                fill: parent
-                // margins: 8
-            }
+            anchors.fill: parent
+            headerRightInset: switcherContainer.width
 
             model: [
                 GeneralSettings {},
                 WallpaperSettings {},
+                StyleSettings {},
                 VolumeSettings {},
                 WifiSettings {},
                 BluetoothSettings {},
-                ChatSettings {},
                 GsrSettings {},
+                CalendarSettings {},
                 DebugViewer {}
             ]
         }
 
         StyledRectangle {
+            id: switcherContainer
             focus: true
             color: ShellSettings.colors.active.mid
+            radius: ShellSettings.tokens.radiusControl
             implicitHeight: switcherParent.implicitHeight + 8
             implicitWidth: switcherParent.implicitWidth + 8
 

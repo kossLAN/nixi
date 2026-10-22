@@ -1,44 +1,63 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import Quickshell.Widgets
+
+import qs
+import qs.widgets
 
 Item {
     id: root
 
-    required property string iconSource
-    property string badgeIconSource: ""
-    property bool badgeIconVisible: false
+    property string imageSource: ""
+    property string appIconSource: ""
+    property string glyph: ""
 
-    visible: iconSource !== ""
-    width: 36
-    height: 36
+    readonly property bool hasImage: imageSource !== ""
+    readonly property bool hasAppIcon: appIconSource !== ""
 
-    Image {
-        id: mainImage
-        fillMode: Image.PreserveAspectCrop
+    visible: hasImage || hasAppIcon || glyph !== ""
+    implicitWidth: 36
+    implicitHeight: 36
+
+    ClippingRectangle {
+        visible: root.hasImage || !root.hasAppIcon
         anchors.fill: parent
-        source: root.iconSource
+        radius: width / 2
+        color: root.hasImage ? "transparent" : ShellSettings.colors.active.light
 
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: mainImage.width
-                height: mainImage.height
-                radius: mainImage.width / 2
-            }
+        Image {
+            visible: root.hasImage
+            anchors.fill: parent
+            fillMode: Image.PreserveAspectCrop
+            source: root.imageSource
+            sourceSize.width: width
+            sourceSize.height: height
+        }
+
+        StyledIcon {
+            visible: !root.hasImage
+            icon: root.glyph
+            anchors.centerIn: parent
         }
     }
 
     IconImage {
-        visible: root.badgeIconVisible && root.badgeIconSource !== ""
-        width: 18
-        height: 18
-        anchors.right: parent.right
-        anchors.rightMargin: -4
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: -4
-        source: root.badgeIconSource
+        visible: !root.hasImage && root.hasAppIcon
+        anchors.fill: parent
+        source: root.appIconSource
+    }
+
+    IconImage {
+        visible: root.hasImage && root.hasAppIcon
+        implicitSize: 18
+        source: root.appIconSource
+
+        anchors {
+            right: parent.right
+            bottom: parent.bottom
+            rightMargin: -4
+            bottomMargin: -4
+        }
     }
 }

@@ -1,6 +1,6 @@
 import QtQuick
-import QtQuick.Shapes
 import qs
+import qs.widgets
 
 Rectangle {
 	id: root
@@ -16,32 +16,11 @@ Rectangle {
 		}
 	}
 
-	Shape {
-		visible: checkState == Qt.Checked
-		anchors.fill: parent
-		anchors.margins: 3
-		layer.enabled: true
-		layer.samples: 10
-
-		ShapePath {
-			strokeColor: ShellSettings.colors.active.highlightedText
-			strokeWidth: 2
-			capStyle: ShapePath.RoundCap
-			joinStyle: ShapePath.RoundJoin
-			fillColor: "transparent"
-
-			startX: 0
-			startY: parent.height * 0.5
-
-			PathLine {
-				x: parent.width * 0.35
-				y: parent.height * 0.85
-			}
-
-			PathLine {
-				x: parent.width
-				y: 0
-			}
-		}
+	StyledIcon {
+		visible: root.checkState == Qt.Checked
+		icon: "object-select"
+		color: ShellSettings.colors.active.highlightedText
+		implicitSize: 14
+		anchors.centerIn: parent
 	}
 }

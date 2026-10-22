@@ -14,9 +14,11 @@ Scope {
         return false;
     }
 
-    property string icon: "settings"
+    property string icon: "configure"
+    property string iconSource: ""
     property Component button: Item {}
     property Component menu: null
 
     signal clicked
+    signal closeRequested
 }

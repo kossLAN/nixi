@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
+
+import qs.widgets
 
 Item {
     property bool expanded: false
@@ -18,8 +19,10 @@ Item {
     property real internalProgress: expanded ? 101 : -1
 
     Behavior on internalProgress {
-        SmoothedAnimation {
-            velocity: 300
+        // Duration-based so the submenu expansion matches the shell-wide 200ms
+        // timing; the easing shape comes from the EasingCurve mapping below.
+        NumberAnimation {
+            duration: 200
         }
     }
 
@@ -32,8 +35,9 @@ Item {
 
     rotation: progress * 90
 
-    IconImage {
-        anchors.fill: parent
-        source: "root:resources/general/right-arrow.svg"
+    StyledIcon {
+        icon: "pan-end"
+        implicitSize: Math.round(Math.min(parent.width, parent.height) * 0.7)
+        anchors.centerIn: parent
     }
 }

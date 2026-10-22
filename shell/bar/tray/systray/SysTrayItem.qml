@@ -15,7 +15,7 @@ TrayBacker {
 
     enabled: item !== null
     trayId: "systray-" + (item?.id ?? "unknown")
-    icon: item?.icon ?? ""
+    iconSource: item?.icon ?? ""
 
     button: StyledMouseArea {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -32,8 +32,18 @@ TrayBacker {
             }
         }
 
+        StyledIcon {
+            id: themedIcon
+            source: root.iconSource
+
+            anchors {
+                fill: parent
+                margins: 2
+            }
+        }
+
         IconImage {
-            source: root.icon
+            source: themedIcon.valid ? "" : root.iconSource
 
             anchors {
                 fill: parent
@@ -44,6 +54,7 @@ TrayBacker {
 
     menu: Item {
         id: menuContainer
+        property bool animating: menuContentLoader.item?.animating ?? false
         implicitWidth: menuContentLoader.width + (2 * 4)
         implicitHeight: menuContentLoader.height + (2 * 4)
 

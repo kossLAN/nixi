@@ -29,7 +29,7 @@ Item {
         }
 
         yScale: {
-            if (root.fullHeight)
+            if (root.expand !== Popup.ExpandTop || root.fullHeight)
                 return 1;
             return root.scaleMul;
         }
@@ -78,6 +78,10 @@ Item {
     property bool centered: false
     property bool show: false
     property bool animate: true
+    // True while the content animates its own implicit size (e.g. a systray
+    // submenu expanding); the popup frame then tracks it instantly instead of
+    // running a second, lagging animation on top.
+    property bool contentAnimating: false
     property int expand: Popup.ExpandTop
     property bool fullHeight: false
     property Component backgroundComponent: null 

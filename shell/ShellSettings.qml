@@ -14,11 +14,42 @@ Singleton {
     readonly property string folderPath: `${configHome}/${folderName}`
 
     readonly property string settingsPath: `${folderPath}/settings.json`
-    readonly property string systemSettingsPath: `${folderPath}/system.json`
 
     property alias settings: userAdapter.settings
     property alias sizing: userAdapter.sizing
-    property alias system: systemAdapter
+
+    function screenKey(screen: var): string {
+        return screen?.name || "default";
+    }
+
+    function launcherPositionFor(screen: var): var {
+        const key = screenKey(screen);
+        const positions = sizing.launcherPositions ?? {};
+        const screenPosition = positions[key];
+
+        if (screenPosition && screenPosition.centerX !== undefined && screenPosition.y !== undefined)
+            return screenPosition;
+
+        if (Object.keys(positions).length === 0)
+            return sizing.launcherPosition;
+
+        return {
+            centerX: -1,
+            y: -1
+        };
+    }
+
+    function setLauncherPosition(screen: var, centerX: real, y: real): void {
+        const key = screenKey(screen);
+        let positions = Object.assign({}, sizing.launcherPositions ?? {});
+
+        positions[key] = {
+            centerX: centerX,
+            y: y
+        };
+
+        sizing.launcherPositions = positions;
+    }
 
     property QtObject colors: QtObject {
         property SystemPalette active: SystemPalette {
@@ -35,19 +66,36 @@ Singleton {
         }
     }
 
-    FileView {
-        id: systemFile
-        path: root.systemSettingsPath
-        watchChanges: true
-        onAdapterUpdated: writeAdapter()
-        blockLoading: true
-        onLoadFailed: writeAdapter()
+    property QtObject tokens: QtObject {
+        readonly property int radiusSurface: 12
+        readonly property int radiusControl: 8
 
-        JsonAdapter {
-            id: systemAdapter
+        readonly property int padPopup: 4
+        readonly property int padPanel: 12
+        readonly property int padRow: 6
+        readonly property int gapRow: 2
 
-            property string session: ""
-        }
+        readonly property int rowHeader: 44
+        readonly property int rowList: 38
+        readonly property int rowNav: 32
+
+        readonly property int popupNarrow: 300
+        readonly property int popupWide: 525
+
+        readonly property int iconHeader: 16
+        readonly property int iconRow: 16
+        readonly property int iconSmall: 16
+        readonly property int iconSlot: rowList - (2 * padRow)
+
+        readonly property int fontTitle: 13
+        readonly property int fontBody: 12
+        readonly property int fontLabel: 11
+        readonly property int fontBar: Math.round(root.sizing.barHeight * 8 / 15)
+
+        readonly property color textSecondary: root.colors.active.placeholderText
+        readonly property color hover: Qt.alpha(root.colors.active.windowText, 0.08)
+        readonly property color selected: root.colors.active.alternateBase
+        readonly property color dangerTint: Qt.alpha(root.colors.extra.close, 0.14)
     }
 
     FileView {
@@ -70,10 +118,12 @@ Singleton {
                 property bool barEnabled: true
                 property bool bluetoothEnabled: false
                 property bool searchEnabled: false
+                property bool controlCenterEnabled: true
                 property bool debugEnabled: false
                 property bool gsrEnabled: false
-                property bool chatEnabled: false
-                property int chatContextMessages: 20
+                property bool calendarEnabled: true
+                property bool cpuGaugeEnabled: false
+                property bool memoryGaugeEnabled: false
 
                 property list<string> pinnedTray: ["power", "volume", "wifi", "bluetooth"]
             }
@@ -85,11 +135,7 @@ Singleton {
                     property real centerX: -1
                     property real y: -1
                 }
-
-                property JsonObject chatSize: JsonObject {
-                    property real width: 950
-                    property real height: 600
-                }
+                property var launcherPositions: ({})
             }
         }
     }

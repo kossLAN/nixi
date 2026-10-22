@@ -25,6 +25,8 @@ Variants {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "shell:bar"
 
+        WlrLayershell.keyboardFocus: popup.shownItem ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
         required property var modelData
 
         anchors {

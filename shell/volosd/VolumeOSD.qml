@@ -75,20 +75,20 @@ Scope {
                         implicitWidth: 30
                         implicitHeight: 30
 
-                        IconImage {
-                            source: if (Pipewire.defaultAudioSink?.audio.muted) {
-                                return "image://icon/audio-volume-muted";
+                        StyledIcon {
+                            icon: if (Pipewire.defaultAudioSink?.audio.muted) {
+                                return "audio-volume-muted";
                             } else if (Pipewire.defaultAudioSink?.audio.volume > 0.66) {
-                                return "image://icon/audio-volume-high";
+                                return "audio-volume-high";
                             } else if (Pipewire.defaultAudioSink?.audio.volume > 0.33) {
-                                return "image://icon/audio-volume-medium";
+                                return "audio-volume-medium";
                             } else {
-                                return "image://icon/audio-volume-low";
+                                return "audio-volume-low";
                             }
 
                             anchors {
                                 fill: parent
-                                margins: 1
+                                margins: 5
                             }
                         }
                     }

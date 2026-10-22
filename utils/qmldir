@@ -1,2 +1,3 @@
 module NixiUtils
 plugin nixiutils
+NoTabTextArea 1.0 NoTabTextArea.qml

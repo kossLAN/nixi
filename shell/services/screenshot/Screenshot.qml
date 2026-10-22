@@ -3,8 +3,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Io
+import Quickshell.Hyprland
 
 import NixiUtils
 import qs
@@ -105,8 +105,8 @@ Singleton {
     property Component notification: NotificationBacker {
         id: toast
         summary: "Screenshot saved"
+        bodyText: root.lastOutput
         showOnFullscreen: true
-        iconSource: Quickshell.iconPath("gtk-fullscreen")
 
         body: Text {
             color: ShellSettings.colors.active.text.darker(1.25)
@@ -115,12 +115,11 @@ Singleton {
             wrapMode: Text.WrapAnywhere
             elide: Text.ElideRight
             maximumLineCount: 4
-            text: root.lastOutput
+            text: toast.bodyText
         }
 
-        icon: IconImage {
-            source: Quickshell.iconPath("gtk-fullscreen")
-            implicitSize: 36
+        icon: NotificationIcon {
+            glyph: "screenshooter-symbolic"
         }
 
         buttons: CloseButton {
@@ -174,7 +173,7 @@ Singleton {
             return;
         root.isBusy = true;
         root._regionMode = false;
-        shot.captureAll();
+        shot.captureAll(root._activeScreenName());
     }
 
     function selectRegionAndCapture(): void {
@@ -182,7 +181,21 @@ Singleton {
             return;
         root.isBusy = true;
         root._regionMode = true;
-        shot.captureAll();
+        shot.captureAll(root._activeScreenName());
+    }
+
+    function _activeScreenName(): string {
+        const focused = Hyprland.focusedMonitor;
+        if (!focused)
+            return "";
+
+        for (const screen of [...Quickshell.screens]) {
+            const monitor = Hyprland.monitorFor(screen);
+            if (monitor && monitor.name === focused.name)
+                return screen.name || focused.name;
+        }
+
+        return focused.name || "";
     }
 
     function init(): void {

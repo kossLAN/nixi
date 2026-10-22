@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Io
 
 import qs
@@ -136,8 +135,8 @@ Singleton {
     property Component notification: NotificationBacker {
         id: toast
         summary: "Clip saved"
+        bodyText: `The last ${root.config.replayBufferSize} seconds has been saved.`
         showOnFullscreen: true
-        iconSource: Quickshell.iconPath("media-record")
 
         body: Text {
             color: ShellSettings.colors.active.text.darker(1.25)
@@ -147,12 +146,11 @@ Singleton {
             elide: Text.ElideRight
             maximumLineCount: 4
 
-            text: `The last ${root.config.replayBufferSize} seconds has been saved.`
+            text: toast.bodyText
         }
 
-        icon: IconImage {
-            source: Quickshell.iconPath("media-record")
-            implicitSize: 36
+        icon: NotificationIcon {
+            glyph: "media-record"
         }
 
         buttons: CloseButton {
@@ -191,14 +189,12 @@ Singleton {
         cmd.push("-f", cfg.fps.toString());
 
         if (cfg.audioInput !== "") {
-            let audioInputs = cfg.audioInput.split(",");
+            // Devices joined with "|" in a single -a are mixed into one audio
+            // track; a separate -a per device would create one track each.
+            let audioDevices = cfg.audioInput.split(",").map(device => device.trim()).filter(device => device !== "");
 
-            for (let input of audioInputs) {
-                let trimmed = input.trim();
-
-                if (trimmed !== "") {
-                    cmd.push("-a", trimmed);
-                }
+            if (audioDevices.length > 0) {
+                cmd.push("-a", audioDevices.join("|"));
             }
         }
 

@@ -21,8 +21,13 @@ Loader {
         objects: [root.node]
     }
 
+    PwNodePeakMonitor {
+        id: peakMonitor
+        node: root.node
+    }
+
     sourceComponent: WrapperItem {
-        margin: 6
+        margin: ShellSettings.tokens.padRow
 
         RowLayout {
             spacing: 10
@@ -46,9 +51,10 @@ Loader {
                     Layout.fillHeight: true
                 }
 
-                StyledSlider {
+                VolumeSlider {
                     implicitHeight: 7
                     handleHeight: 12
+                    peak: peakMonitor.peak
                     value: root.node?.audio?.volume ?? 0
 
                     onValueChanged: {

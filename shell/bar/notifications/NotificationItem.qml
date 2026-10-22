@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Widgets
 
 import qs
@@ -17,7 +16,10 @@ StyledRectangle {
     required property NotificationBacker backer
     required property PopupItem menu
 
-    // implicitWidth: parent.toastWidth
+    property alias contentOpacity: wrapper.opacity
+
+    signal closeRequested
+
     implicitHeight: Math.max(50, wrapper.implicitHeight)
 
     WrapperItem {
@@ -27,14 +29,12 @@ StyledRectangle {
         implicitWidth: parent.width
 
         RowLayout {
-            id: content
             spacing: 8
 
             Loader {
                 active: root.backer?.icon ?? false
                 sourceComponent: root.backer?.icon ?? null
-
-                onLoaded: visible = item.visible
+                visible: active
 
                 Layout.alignment: Qt.AlignTop
             }
@@ -43,14 +43,12 @@ StyledRectangle {
                 spacing: 2
 
                 Layout.fillWidth: true
-                Layout.fillHeight: true
                 Layout.alignment: Qt.AlignTop
 
                 RowLayout {
                     spacing: 8
 
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
 
                     // Summary (title) text
                     Text {
@@ -69,29 +67,18 @@ StyledRectangle {
                     Text {
                         id: timeText
                         text: getTimeAgoText()
-                        color: ShellSettings.colors.active.text.darker(1.5)
+                        color: ShellSettings.tokens.textSecondary
                         elide: Text.ElideRight
                         maximumLineCount: 1
 
                         font {
-                            pixelSize: 12
+                            pixelSize: ShellSettings.tokens.fontBody
                             weight: Font.Medium
                         }
 
-                        Connections {
-                            target: root.menu
-
-                            function onShowChanged() {
-                                if (root.menu.show)
-                                    timeText.text = timeText.getTimeAgoText();
-
-                                timeAgoTimer.running = root.menu.show;
-                            }
-                        }
-
                         Timer {
-                            id: timeAgoTimer
-                            running: true
+                            running: root.menu.show
+                            triggeredOnStart: true
                             interval: 60000
                             repeat: true
                             onTriggered: timeText.text = timeText.getTimeAgoText()
@@ -125,13 +112,13 @@ StyledRectangle {
                         Layout.preferredHeight: timeText.contentHeight
                     }
 
-                    // Buttons, typically close
                     IconButton {
-                        color: ShellSettings.colors.active.light
-                        source: Quickshell.iconPath("window-close")
+                        icon: "window-close"
                         implicitSize: 16
-                        padding: 2
-                        onClicked: root.backer.discard()
+                        iconSize: 12
+                        color: ShellSettings.colors.active.light
+                        hoverColor: ShellSettings.colors.extra.close
+                        onClicked: root.closeRequested()
                     }
                 }
 
@@ -140,7 +127,14 @@ StyledRectangle {
                     sourceComponent: root.backer?.body ?? null
 
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                }
+
+                // Inline reply (chat notifications)
+                Loader {
+                    active: root.backer?.inlineReply ?? false
+                    sourceComponent: root.backer?.inlineReply ?? null
+
+                    Layout.fillWidth: true
                 }
             }
         }

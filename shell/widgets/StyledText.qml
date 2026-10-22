@@ -1,4 +1,4 @@
-import QtQuick 
+import QtQuick
 import qs
 
 Text {
@@ -7,5 +7,6 @@ Text {
     property color textColor: ShellSettings.colors.active.windowText
 
     color: textColor
+    font.pixelSize: ShellSettings.tokens.fontBody
     renderType: Text.NativeRendering
 }

@@ -68,8 +68,7 @@ StyledRectangle {
 
             Text {
                 id: placeholder
-                color: ShellSettings.colors.active.text
-                opacity: 0.5
+                color: ShellSettings.colors.active.placeholderText
                 visible: !textInput.text
                 anchors.fill: parent
                 verticalAlignment: Text.AlignVCenter

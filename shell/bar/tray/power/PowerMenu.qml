@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.UPower
+import Quickshell.Bluetooth
 
 import qs.widgets
 import qs.bar.tray
@@ -14,37 +15,41 @@ TrayBacker {
     id: root
 
     trayId: "power"
-    enabled: UPower.displayDevice.isLaptopBattery
-    icon: getIcon(UPower.displayDevice)
+    iconSource: Quickshell.iconPath(UPower.displayDevice.isLaptopBattery ? getIcon(UPower.displayDevice) : "gpm-battery-100")
 
     function getIcon(device) {
         if (!device || !device.ready)
-            return Quickshell.iconPath("gpm-battery-missing");
+            return "gpm-battery-missing";
 
         const percentage = device.percentage;
-        const isCharging = device.state === 1;
+        let level = "000";
 
-        let iconName = "gpm-battery-";
+        if (percentage >= 0.95)
+            level = "100";
+        else if (percentage >= 0.75)
+            level = "080";
+        else if (percentage >= 0.55)
+            level = "060";
+        else if (percentage >= 0.35)
+            level = "040";
+        else if (percentage >= 0.15)
+            level = "020";
 
-        if (percentage >= 0.95) {
-            iconName += "100";
-        } else if (percentage >= 0.75) {
-            iconName += "080";
-        } else if (percentage >= 0.55) {
-            iconName += "060";
-        } else if (percentage >= 0.35) {
-            iconName += "040";
-        } else if (percentage >= 0.15) {
-            iconName += "020";
+        return device.state === 1 ? `gpm-battery-${level}-charging` : `gpm-battery-${level}`;
+    }
+
+    function formatTime(seconds) {
+        if (seconds <= 0 || !isFinite(seconds))
+            return "";
+
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+
+        if (hours > 0) {
+            return hours + "h " + minutes + "m";
         } else {
-            iconName += "000";
+            return minutes + "m";
         }
-
-        if (isCharging) {
-            iconName += "-charging";
-        }
-
-        return Quickshell.iconPath(iconName);
     }
 
     // Filter devices that have batteries (percentage > 0), excluding laptop battery
@@ -67,8 +72,8 @@ TrayBacker {
     button: StyledMouseArea {
         onClicked: root.clicked()
 
-        IconImage {
-            source: root.getIcon(UPower.displayDevice)
+        StyledIcon {
+            source: root.iconSource
 
             anchors {
                 fill: parent
@@ -77,62 +82,66 @@ TrayBacker {
         }
     }
 
-    menu: Item {
-        id: menu
-        implicitWidth: 270
-        implicitHeight: container.implicitHeight + (2 * container.anchors.margins)
+    menu: PopupContent {
+        PopupHeader {
+            visible: UPower.displayDevice.isLaptopBattery
+            icon: root.getIcon(UPower.displayDevice)
+            title: "Battery"
 
-        property var entryHeight: 38
+            subtitle: {
+                const device = UPower.displayDevice;
 
-        ColumnLayout {
-            id: container
-            spacing: 2
+                if (device.state === 4)
+                    return "Fully charged";
+                if (device.state === 1)
+                    return device.timeToFull > 0 ? `${root.formatTime(device.timeToFull)} until full` : "Charging";
+                if (device.state === 2 && device.timeToEmpty > 0)
+                    return `${root.formatTime(device.timeToEmpty)} remaining`;
 
-            anchors {
-                fill: parent
-                margins: 4
+                return "";
             }
 
-            BatteryCard {
-                icon: root.getIcon(UPower.displayDevice)
-                device: UPower.displayDevice
-                visible: UPower.displayDevice.isLaptopBattery
-                Layout.fillWidth: true
-                Layout.preferredHeight: menu.entryHeight
-            }
-
-            StyledListView {
-                id: deviceList
-                spacing: 2
-                model: root.batteryDevices
-                clip: true
-                visible: root.batteryDevices.length > 0
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: {
-                    const entryCount = Math.min(6, root.batteryDevices.length);
-                    return entryCount * (menu.entryHeight + deviceList.spacing);
-                }
-
-                delegate: BatteryCard {
-                    icon: root.getIcon(modelData)
-                    device: modelData
-                    width: ListView.view.width
-                    height: menu.entryHeight
-
-                    required property UPowerDevice modelData
-                }
-            }
+            Layout.fillWidth: true
 
             StyledText {
-                text: "No battery devices found"
-                color: ShellSettings.colors.active.windowText.darker(1.5)
-                horizontalAlignment: Text.AlignHCenter
-                visible: !UPower.displayDevice.isLaptopBattery && root.batteryDevices.length === 0
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                Layout.bottomMargin: 8
+                text: `${Math.round(UPower.displayDevice.percentage * 100)}%`
+                font.pixelSize: ShellSettings.tokens.fontTitle
+                font.weight: Font.Medium
             }
+        }
+
+        StyledListView {
+            id: deviceList
+            spacing: ShellSettings.tokens.gapRow
+            model: root.batteryDevices
+            clip: true
+            visible: root.batteryDevices.length > 0
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: {
+                const entryCount = Math.min(6, root.batteryDevices.length);
+
+                return entryCount * ShellSettings.tokens.rowList + Math.max(0, entryCount - 1) * deviceList.spacing;
+            }
+
+            delegate: BatteryCard {
+                device: modelData
+                fallbackIcon: root.getIcon(modelData)
+                width: ListView.view.width
+                height: ShellSettings.tokens.rowList
+
+                required property UPowerDevice modelData
+            }
+        }
+
+        StyledText {
+            text: "No battery devices found"
+            color: ShellSettings.tokens.textSecondary
+            horizontalAlignment: Text.AlignHCenter
+            visible: !UPower.displayDevice.isLaptopBattery && root.batteryDevices.length === 0
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            Layout.bottomMargin: 8
         }
     }
 }

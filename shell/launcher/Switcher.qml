@@ -1,8 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
-import Quickshell.Widgets
 import qs
 import qs.widgets
 
@@ -12,7 +10,7 @@ Item {
     property alias model: listView.model
     property int currentIndex: 0
     property real spacing: 4
-    property real radius: 8
+    property real radius: 6
     property real itemSize: 24
 
     implicitWidth: model.length * itemSize + (model.length - 1) * spacing
@@ -55,14 +53,14 @@ Item {
 
             onClicked: root.currentIndex = index
 
-            IconImage {
-                source: Quickshell.iconPath(button.modelData)
+            StyledIcon {
+                icon: button.modelData
+                color: button.checked ? ShellSettings.colors.active.windowText : ShellSettings.tokens.textSecondary
+                anchors.centerIn: parent
 
-                anchors.fill: parent
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: 200
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 150
                     }
                 }
             }

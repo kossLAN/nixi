@@ -4,7 +4,7 @@ import qs
 StyledMouseArea {
     id: root
 
-    property real radius: 6
+    property real radius: ShellSettings.tokens.radiusControl
     property bool checked: false
     property var hoverColor: color.lighter(1.5)
     property var checkedColor: hoverColor

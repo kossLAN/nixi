@@ -1,135 +1,97 @@
 import QtQuick
-import QtQuick.Layouts
-import Quickshell
 import Quickshell.Networking
-import Quickshell.Widgets
 import qs.widgets
 import qs
 
-Item {
+ListRow {
     id: root
 
     required property WifiNetwork network
+    property bool forcePsk: false
+    readonly property bool secured: network !== null && network.security !== WifiSecurityType.Open && network.security !== WifiSecurityType.Owe
+    readonly property bool needsPsk: secured && (!network.connected || forcePsk)
 
-    RowLayout {
-        spacing: 2
-        anchors.fill: parent
+    signal passwordRequested(WifiNetwork network)
 
-        IconImage {
-            source: {
-                if (!root.network)
-                    return Quickshell.iconPath("network-wireless-100");
+    icon: {
+        const strength = root.network?.signalStrength ?? 1;
 
-                const strength = root.network.signalStrength;
+        if (strength >= 0.75)
+            return "network-wireless-signal-good";
+        if (strength >= 0.5)
+            return "network-wireless-signal-ok";
+        if (strength >= 0.25)
+            return "network-wireless-signal-low";
 
-                if (strength >= 0.75)
-                    return Quickshell.iconPath("network-wireless-80");
-                if (strength >= 0.5)
-                    return Quickshell.iconPath("network-wireless-60");
-                if (strength >= 0.25)
-                    return Quickshell.iconPath("network-wireless-40");
+        return "network-wireless-signal-none";
+    }
 
-                return Quickshell.iconPath("network-wireless-20");
-            }
+    title: root.network && root.network.name ? root.network.name : "Unknown Network"
 
-            Layout.preferredWidth: this.height
-            Layout.fillHeight: true
-            Layout.margins: 4
-        }
+    subtitle: {
+        if (!root.network)
+            return "Unknown";
+        if (root.network.stateChanging)
+            return "Connecting...";
+        if (root.network.connected)
+            return "Connected";
+        if (root.needsPsk)
+            return "Password required";
+        if (root.network.known)
+            return "Saved";
 
-        ColumnLayout {
-            spacing: 0
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.alignment: Qt.AlignVCenter
+        return "Available";
+    }
 
-            StyledText {
-                text: root.network && root.network.name ? root.network.name : "Unknown Network"
-                color: ShellSettings.colors.active.windowText
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                Layout.preferredHeight: contentHeight
-            }
+    active: root.network?.connected ?? false
+    hoverable: true
 
-            StyledText {
-                text: {
-                    if (!root.network)
-                        return "Unknown";
-                    if (root.network.stateChanging)
-                        return "Connecting...";
-                    if (root.network.connected)
-                        return "Connected";
-                    if (root.network.known)
-                        return "Saved";
+    function requestPassword(): void {
+        if (!root.network)
+            return;
 
-                    return "Available";
-                }
-                color: ShellSettings.colors.active.windowText.darker(1.5)
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                Layout.preferredHeight: contentHeight
+        root.forcePsk = true;
+        root.passwordRequested(root.network);
+    }
+
+    Connections {
+        target: root.network
+
+        function onConnectionFailed(reason) {
+            if (reason === ConnectionFailReason.NoSecrets && root.secured) {
+                root.requestPassword();
             }
         }
 
-        RowLayout {
-            spacing: 2
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.margins: 4
+        function onConnectedChanged() {
+            if (root.network.connected) {
+                root.forcePsk = false;
+            }
+        }
 
-            StyledMouseArea {
-                Layout.preferredWidth: this.height
-                Layout.fillHeight: true
-                enabled: root.network !== null
+        function onKnownChanged() {
+            if (root.network.known) {
+                root.forcePsk = false;
+            }
+        }
+    }
 
-                onClicked: {
-                    if (root.network) {
-                        if (root.network.connected) {
-                            root.network.disconnect();
-                        } else {
-                            root.network.connect();
-                        }
-                    }
-                }
+    IconButton {
+        icon: root.network?.connected ? "remove-link" : "link"
+        implicitSize: ShellSettings.tokens.iconSlot
+        iconSize: 16
+        enabled: root.network !== null
 
-                IconImage {
-                    source: {
-                        if (root.network && root.network.connected) {
-                            return Quickshell.iconPath("network-disconnect-symbolic");
-                        } else {
-                            return Quickshell.iconPath("network-connect-symbolic");
-                        }
-                    }
-
-                    anchors {
-                        fill: parent
-                        margins: 2
-                    }
+        onClicked: {
+            if (root.network) {
+                if (root.network.connected) {
+                    root.network.disconnect();
+                } else if (root.secured) {
+                    root.requestPassword();
+                } else {
+                    root.network.connect();
                 }
             }
-
-            // StyledMouseArea {
-            //     enabled: root.network !== null && root.network.known
-            //     visible: root.network !== null && root.network.known
-            //
-            //     onClicked: {
-            //         if (root.network) {
-            //             root.network.forget();
-            //         }
-            //     }
-            //
-            //     Layout.preferredWidth: this.height
-            //     Layout.fillHeight: true
-            //
-            //     IconImage {
-            //         source: Quickshell.iconPath("edit-delete")
-            //
-            //         anchors {
-            //             fill: parent
-            //             margins: 2
-            //         }
-            //     }
-            // }
         }
     }
 }

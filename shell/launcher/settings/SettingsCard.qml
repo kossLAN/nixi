@@ -1,54 +1,22 @@
 import QtQuick
 import QtQuick.Layouts
 
+import qs
 import qs.widgets
 
-Item {
+ListRow {
     id: root
 
-    property string title: ""
-    property string summary: ""
-
     property Component controls: Item {}
-    property real controlWidth: 140
 
-    RowLayout {
-        anchors.fill: parent
+    implicitHeight: ShellSettings.tokens.rowHeader
+    horizontalPadding: 8
+    iconSlot: ShellSettings.tokens.iconRow
 
-        ColumnLayout {
-            spacing: 2
+    Loader {
+        active: root.controls
+        sourceComponent: root.controls
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            StyledText {
-                text: root.title
-                font.pointSize: 9
-            }
-
-            StyledText {
-                text: root.summary
-                font.pointSize: 9
-                opacity: 0.7
-            }
-        }
-
-        RowLayout {
-            spacing: 0
-            Layout.preferredWidth: Math.max(root.controlWidth, controlsLoader.item?.width ?? controlsLoader.implicitWidth)
-            Layout.alignment: Qt.AlignVCenter
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            Loader {
-                id: controlsLoader
-                active: root.controls
-                sourceComponent: root.controls
-
-                Layout.alignment: Qt.AlignVCenter
-            }
-        }
+        Layout.alignment: Qt.AlignVCenter
     }
 }

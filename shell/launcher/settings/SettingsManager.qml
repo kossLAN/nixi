@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
-import Quickshell.Widgets
+import Quickshell.Io
 
 import qs
 import qs.widgets
@@ -14,66 +15,109 @@ Item {
     required property list<SettingsBacker> model
 
     property list<SettingsBacker> enabledModel: model.filter(x => x.enabled)
+    property int currentIndex: 0
+    property real headerRightInset: 0
+    property string hostname: ""
 
-    property alias currentIndex: switcher.currentIndex
+    readonly property SettingsBacker currentItem: enabledModel[currentIndex] ?? null
+
+    Process {
+        command: ["hostname"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => root.hostname = data.trim()
+        }
+    }
 
     RowLayout {
         spacing: 0
         anchors.fill: parent
 
-        ListView {
-            id: switcher
-            spacing: 6
-            interactive: false
+        Rectangle {
+            color: ShellSettings.colors.active.base
+            topLeftRadius: ShellSettings.tokens.radiusSurface - 1
+            bottomLeftRadius: ShellSettings.tokens.radiusSurface - 1
 
-            Layout.preferredWidth: 140
+            Layout.preferredWidth: 180
             Layout.fillHeight: true
-            Layout.margins: 8
+            Layout.topMargin: 1
+            Layout.bottomMargin: 1
+            Layout.leftMargin: 1
 
-            model: root.enabledModel.map(x => ({
-                        icon: x.icon,
-                        label: x.label
-                    }))
+            ColumnLayout {
+                spacing: 2
 
-            delegate: StyledMouseArea {
-                id: delegateButton
-
-                required property var modelData
-                required property var index
-
-                radius: 6
-                implicitWidth: ListView.view.width
-                implicitHeight: 28
-                color: delegateButton.ListView.isCurrentItem ? ShellSettings.colors.inactive.highlight : "transparent"
-                hoverColor: ShellSettings.colors.active.highlight
-
-                onClicked: root.currentIndex = index
+                anchors {
+                    fill: parent
+                    margins: 8
+                }
 
                 RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 6
-                    anchors.rightMargin: 6
-                    spacing: 6
+                    spacing: 10
 
-                    IconImage {
-                        source: Quickshell.iconPath(delegateButton.modelData.icon)
-                        Layout.preferredWidth: 18
-                        Layout.preferredHeight: 18
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 52
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    Layout.bottomMargin: 6
+
+                    Item {
+                        id: profileImage
+
+                        layer.enabled: true
+                        layer.effect: OpacityMask {
+                            maskSource: Rectangle {
+                                width: profileImage.width
+                                height: profileImage.height
+                                radius: width / 2
+                                color: "black"
+                            }
+                        }
+
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+
+                        Image {
+                            source: "root:resources/general/pfp.jpg"
+                            anchors.fill: parent
+                        }
                     }
 
-                    StyledText {
-                        text: delegateButton.modelData.label
-                        font.pointSize: 9
-                        elide: Text.ElideRight
+                    ColumnLayout {
+                        spacing: 0
                         Layout.fillWidth: true
+
+                        StyledText {
+                            text: Quickshell.env("USER") || "User"
+                            font.pixelSize: ShellSettings.tokens.fontTitle
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        StyledText {
+                            text: root.hostname
+                            color: ShellSettings.tokens.textSecondary
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
                     }
                 }
-            }
-        }
 
-        Separator {
-            Layout.preferredWidth: 1
-            Layout.fillHeight: true
+                Repeater {
+                    model: root.enabledModel.filter(x => !x.pinnedBottom)
+                    delegate: navButton
+                }
+
+                Item {
+                    Layout.fillHeight: true
+                }
+
+                Repeater {
+                    model: root.enabledModel.filter(x => x.pinnedBottom)
+                    delegate: navButton
+                }
+            }
         }
 
         ColumnLayout {
@@ -81,22 +125,25 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            StyledText {
-                text: root.enabledModel[root.currentIndex].summary
-                font.pointSize: 9
-                font.weight: Font.Medium
-                Layout.margins: 12
-            }
+            PopupHeader {
+                icon: root.currentItem?.icon ?? ""
+                title: root.currentItem?.label ?? ""
+                subtitle: root.currentItem?.summary ?? ""
+                horizontalPadding: 0
+                iconSlot: ShellSettings.tokens.iconHeader
+                implicitHeight: ShellSettings.tokens.rowHeader
 
-            // Separator {
-            //     Layout.fillWidth: true
-            //     Layout.preferredHeight: 1
-            // }
+                Layout.fillWidth: true
+                Layout.topMargin: ShellSettings.tokens.padPanel
+                Layout.bottomMargin: 8
+                Layout.leftMargin: ShellSettings.tokens.padPanel
+                Layout.rightMargin: ShellSettings.tokens.padPanel + root.headerRightInset
+            }
 
             Loader {
                 id: wrapper
-                active: root.enabledModel[root.currentIndex].content
-                sourceComponent: root.enabledModel[root.currentIndex].content
+                active: root.currentItem?.content ?? false
+                sourceComponent: root.currentItem?.content ?? null
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -111,6 +158,50 @@ Item {
                     to: 1
                     duration: 400
                     easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
+    Component {
+        id: navButton
+
+        StyledMouseArea {
+            id: navDelegate
+
+            required property SettingsBacker modelData
+
+            readonly property int modelIndex: root.enabledModel.indexOf(modelData)
+            readonly property bool selected: modelIndex === root.currentIndex
+            readonly property color contentColor: modelData.pinnedBottom && !selected ? ShellSettings.tokens.textSecondary : ShellSettings.colors.active.windowText
+
+            color: selected ? ShellSettings.tokens.selected : "transparent"
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: ShellSettings.tokens.rowNav
+
+            onClicked: root.currentIndex = modelIndex
+
+            RowLayout {
+                spacing: 10
+
+                anchors {
+                    fill: parent
+                    leftMargin: 8
+                    rightMargin: 8
+                }
+
+                StyledIcon {
+                    icon: navDelegate.modelData.icon
+                    color: navDelegate.contentColor
+                }
+
+                StyledText {
+                    text: navDelegate.modelData.label
+                    color: navDelegate.contentColor
+                    elide: Text.ElideRight
+
+                    Layout.fillWidth: true
                 }
             }
         }

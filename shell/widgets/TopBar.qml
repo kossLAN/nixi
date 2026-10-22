@@ -1,8 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
-import Quickshell.Widgets
 import qs
 
 StyledRectangle {
@@ -12,8 +10,10 @@ StyledRectangle {
     property int currentIndex: 0
     property real spacing: 4
 
+    signal activated(int index)
+
     color: ShellSettings.colors.active.mid
-    radius: 8
+    radius: ShellSettings.tokens.radiusControl
 
     // margins (spacing * 2) + square items (model.length * implicitHeight) + gaps between items ((model.length - 1) * spacing)
     implicitWidth: (spacing * 2) + (model.length * (implicitHeight - spacing * 2)) + ((model.length - 1) * spacing)
@@ -55,29 +55,36 @@ StyledRectangle {
             required property var index
 
             property bool checked: ListView.isCurrentItem
+            property color contentColor: checked ? ShellSettings.colors.active.windowText : ShellSettings.tokens.textSecondary
 
             hoverColor: "transparent"
             radius: root.radius - (root.spacing / 2)
             width: (ListView.view.width - (root.spacing * (root.model.length - 1))) / root.model.length
             height: ListView.view.height
 
-            onClicked: {
-                listView.currentIndex = button.index;
-                root.currentIndex = button.index;
+            onClicked: root.activated(button.index)
+
+            Behavior on contentColor {
+                ColorAnimation {
+                    duration: 150
+                }
             }
 
-            IconImage {
-                source: Quickshell.iconPath(button.modelData)
+            Row {
+                spacing: 6
+                anchors.centerIn: parent
 
-                anchors {
-                    fill: parent
-                    margins: 2
+                StyledIcon {
+                    icon: button.modelData.icon ?? button.modelData
+                    color: button.contentColor
+                    anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: 150
-                    }
+                StyledText {
+                    visible: text !== ""
+                    text: button.modelData.label ?? ""
+                    color: button.contentColor
+                    anchors.verticalCenter: parent.verticalCenter
                 }
             }
         }

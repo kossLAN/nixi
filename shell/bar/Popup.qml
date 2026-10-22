@@ -59,6 +59,7 @@ Scope {
 
     property real scaleMul: lastActiveItem && lastActiveItem.targetVisible ? 1 : 0
     property int expand: Popup.ExpandTop
+    readonly property bool horizontalExpand: expand !== Popup.ExpandTop
     property real cachedWidth: 0
     property real cachedHeight: 0
     property real cachedX: 0
@@ -72,28 +73,31 @@ Scope {
         ExpandRight
     }
 
-    Behavior on cachedWidth {
-        enabled: root.shownItem?.animate ?? false
+    // All axes animate in one ParallelAnimation so they always start and
+    // finish together, no matter which target changed or by how much.
+    ParallelAnimation {
+        id: resizeAnim
 
-        SmoothedAnimation {
+        NumberAnimation {
+            id: widthAnim
+            target: root
+            property: "cachedWidth"
             duration: root.animationDuration
             easing.type: Easing.OutCubic
         }
-    }
 
-    Behavior on cachedHeight {
-        enabled: root.shownItem?.animate ?? false
-
-        SmoothedAnimation {
+        NumberAnimation {
+            id: heightAnim
+            target: root
+            property: "cachedHeight"
             duration: root.animationDuration
             easing.type: Easing.OutCubic
         }
-    }
 
-    Behavior on cachedX {
-        enabled: root.shownItem?.animate ?? false
-
-        SmoothedAnimation {
+        NumberAnimation {
+            id: xAnim
+            target: root
+            property: "cachedX"
             duration: root.animationDuration
             easing.type: Easing.OutCubic
         }
@@ -155,7 +159,7 @@ Scope {
                     if (root.expand === Popup.ExpandRight)
                         return root.cachedX + root.cachedWidth * (1 - root.scaleMul);
                     else if (root.expand === Popup.ExpandLeft)
-                        return root.cachedX;
+                        return root.cachedX - root.cachedWidth * (1 - root.scaleMul);
                     else
                         return root.cachedX + root.cachedOriginX * (1 - root.scaleMul);
                 }
@@ -170,7 +174,7 @@ Scope {
                 }
 
                 height: {
-                    if (root.shownItem?.fullHeight)
+                    if (root.horizontalExpand || root.shownItem?.fullHeight)
                         return root.cachedHeight;
 
                     return root.cachedHeight * root.scaleMul;
@@ -239,14 +243,37 @@ Scope {
                     return ownerCenterX - targetX;
                 }
 
-                onTargetWidthChanged: if (root.shownItem)
-                    root.cachedWidth = targetWidth
+                // While the reveal scale is running or the content animates its
+                // own size, the frame must track targets 1:1 — a second layered
+                // animation would lag behind. Discrete jumps get the shared
+                // synchronized animation instead.
+                function syncTargets() {
+                    resizeAnim.stop();
 
-                onTargetHeightChanged: if (root.shownItem)
-                    root.cachedHeight = targetHeight
+                    if (!root.shownItem)
+                        return;
 
-                onTargetXChanged: if (root.shownItem)
-                    root.cachedX = targetX
+                    const animate = root.shownItem.animate && root.activeItem !== null && root.scaleMul > 0.999 && !root.shownItem.contentAnimating;
+
+                    if (!animate) {
+                        root.cachedWidth = targetWidth;
+                        root.cachedHeight = targetHeight;
+                        root.cachedX = targetX;
+                        return;
+                    }
+
+                    if (root.shownItem.expand !== Popup.ExpandTop)
+                        root.cachedHeight = targetHeight;
+
+                    widthAnim.to = targetWidth;
+                    heightAnim.to = targetHeight;
+                    xAnim.to = targetX;
+                    resizeAnim.start();
+                }
+
+                onTargetWidthChanged: syncTargets()
+                onTargetHeightChanged: syncTargets()
+                onTargetXChanged: syncTargets()
 
                 onTargetOriginXChanged: if (root.shownItem)
                     root.cachedOriginX = targetOriginX
@@ -262,6 +289,7 @@ Scope {
                 }
 
                 Component.onCompleted: {
+                    resizeAnim.stop();
                     root.parentItem = this;
                     root.expand = root.shownItem?.expand ?? Popup.ExpandTop;
                     root.cachedWidth = targetWidth;

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 
 import qs
 import qs.widgets
@@ -16,24 +15,26 @@ RowLayout {
 
     IconButton {
         implicitSize: 24
-        source: Quickshell.iconPath("go-previous")
+        iconSize: 19
+        icon: "go-previous"
         enabled: root.picker._history.length > 0
         opacity: enabled ? 1.0 : 0.3
         onClicked: root.picker._navigateBack()
     }
 
     IconButton {
-        source: Quickshell.iconPath("go-up")
+        icon: "go-up"
         enabled: root.picker.currentFolder.toString() !== "file:///"
         opacity: enabled ? 1.0 : 0.3
         implicitSize: 24
+        iconSize: 19
         onClicked: root.picker._navigateUp()
     }
 
     // Editable path bar
     StyledRectangle {
         radius: 6
-        color: ShellSettings.colors.active.alternateBase
+        color: ShellSettings.colors.active.base
         Layout.fillWidth: true
         Layout.preferredHeight: 28
 
@@ -63,8 +64,7 @@ RowLayout {
 
             Text {
                 text: "/"
-                color: ShellSettings.colors.active.text
-                opacity: 0.5
+                color: ShellSettings.colors.active.placeholderText
                 visible: !pathInput.text
                 verticalAlignment: Text.AlignVCenter
                 anchors.fill: parent
@@ -73,8 +73,9 @@ RowLayout {
     }
 
     IconButton {
-        source: Quickshell.iconPath(root.picker.showHidden ? "view-visible" : "view-hidden")
+        icon: root.picker.showHidden ? "password-show-on" : "password-show-off"
         implicitSize: 24
+        iconSize: 19
         onClicked: root.picker.showHidden = !root.picker.showHidden
     }
 }

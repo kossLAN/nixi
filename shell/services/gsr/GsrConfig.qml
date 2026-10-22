@@ -27,7 +27,7 @@ JsonObject {
     property int fps: 60
 
     // -a <audio_input>
-    // Audio input devices (can be multiple, comma-separated)
+    // Audio input devices (comma-separated, mixed into a single audio track)
     property string audioInput: "default_input"
 
     // -q <quality>

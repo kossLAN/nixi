@@ -10,24 +10,34 @@ import qs.volosd
 import qs.lockscreen
 import qs.wallpaper
 import qs.launcher
-import qs.polkit
 
 import qs.services.mpris
 import qs.services.gsr
 import qs.services.screenshot
+import qs.services.idlehandler
+import qs.services.display
+import qs.services.popup
+import qs.services.polkit
+import qs.services.calendar
+import qs.services.qtengine
 
 ShellRoot {
     Bar {}
     Wallpaper {}
     VolumeOSD {}
-    Polkit {}
 
     Component.onCompleted: {
         Notifications.init();
         Launcher.init();
+        Popup.init();
+        Polkit.init();
         LockScreen.init();
         Mpris.init();
         GpuScreenRecord.init();
         Screenshot.init();
+        Display.init();
+        IdleHandler.init();
+        Calendar.init();
+        QtEngine.init();
     }
 }

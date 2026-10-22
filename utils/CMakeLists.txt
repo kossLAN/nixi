@@ -6,7 +6,8 @@ project(utils LANGUAGES C CXX)
 option(BUILD_TESTING "Build tests" OFF)
 set(CMAKE_EXPORT_NO_PACKAGE_REGISTRY ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Qml Gui Network Quick)
+find_package(Qt6 REQUIRED COMPONENTS Core Qml Gui Network Quick Widgets)
+find_package(KF6IconThemes REQUIRED)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,14 +20,10 @@ if (CMAKE_EXPORT_COMPILE_COMMANDS)
 	set(CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
 endif()
 
-# MicroTeX
-find_library(MICROTEX_LIBRARY NAMES LaTeX clatexmath microtex REQUIRED)
-find_path(MICROTEX_INCLUDE_DIR NAMES "microtex/latex.h" REQUIRED)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(TINYXML2 REQUIRED tinyxml2)
-
 # Wayland screencopy protocol
+find_package(PkgConfig REQUIRED)
 pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
+pkg_check_modules(PIPEWIRE REQUIRED libpipewire-0.3)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 
 if (NOT DEFINED WLR_PROTOCOLS_DIR)
@@ -56,11 +53,14 @@ set_source_files_properties("${SCREENCOPY_SOURCE}" PROPERTIES LANGUAGE C)
 
 add_library(nixiutils SHARED
 	utilsplugin.cpp
+	audiospectrum.cpp audiospectrum.h
 	clipboard.cpp clipboard.h
-	utils.cpp utils.h
+	davutils.cpp davutils.h
 	cachedimage.cpp cachedimage.h
 	httprequest.cpp httprequest.h
-	markdownview.cpp markdownview.h
+	systemstats.cpp systemstats.h
+	themeutils.cpp themeutils.h
+	schemeicon.cpp schemeicon.h
 	screenshotter.cpp screenshotter.h
 	screenshotprovider.cpp screenshotprovider.h
 	"${SCREENCOPY_SOURCE}"
@@ -72,24 +72,16 @@ set_source_files_properties(screenshotter.cpp PROPERTIES
 )
 
 target_include_directories(nixiutils PRIVATE
-	${MICROTEX_INCLUDE_DIR}
-	${MICROTEX_INCLUDE_DIR}/microtex
 	${WAYLAND_CLIENT_INCLUDE_DIRS}
+	${PIPEWIRE_INCLUDE_DIRS}
 	${CMAKE_CURRENT_BINARY_DIR}
 )
 
 target_link_libraries(nixiutils
-	Qt6::Qml Qt6::Gui Qt6::Core Qt6::Network Qt6::Quick
-	${MICROTEX_LIBRARY}
-	${TINYXML2_LIBRARIES}
+	Qt6::Qml Qt6::Gui Qt6::Core Qt6::Network Qt6::Quick Qt6::Widgets KF6::IconThemes
 	${WAYLAND_CLIENT_LIBRARIES}
+	${PIPEWIRE_LIBRARIES}
 )
 
-target_compile_definitions(nixiutils PRIVATE BUILD_QT)
-
-if (MICROTEX_RES_DIR)
-	target_compile_definitions(nixiutils PRIVATE MICROTEX_RES_DIR="${MICROTEX_RES_DIR}")
-endif()
-
 install(TARGETS nixiutils DESTINATION lib/qt-6/qml/NixiUtils)
-install(FILES qmldir DESTINATION lib/qt-6/qml/NixiUtils)
+install(FILES qmldir NoTabTextArea.qml DESTINATION lib/qt-6/qml/NixiUtils)

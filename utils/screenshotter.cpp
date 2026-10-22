@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include <QClipboard>
+#include <QCursor>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -146,6 +147,7 @@ struct OutputInfo {
 	int32_t y = 0;
 	int32_t modeW = 0;
 	int32_t modeH = 0;
+	int32_t transform = WL_OUTPUT_TRANSFORM_NORMAL;
 	int32_t scale = 1;
 	bool done = false;
 };
@@ -160,11 +162,12 @@ static void out_on_geometry(
     int32_t /*subpixel*/,
     const char* /*make*/,
     const char* /*model*/,
-    int32_t /*transform*/
+    int32_t transform
 ) {
 	auto* oi = static_cast<OutputInfo*>(data);
 	oi->x = x;
 	oi->y = y;
+	oi->transform = transform;
 }
 
 static void out_on_mode(
@@ -325,7 +328,71 @@ struct CapturedOutput {
 	QImage image;
 };
 
-static const ScreenGeometry* matchScreen(const QList<ScreenGeometry>& screens, const OutputInfo* oi) {
+static bool outputTransformSwapsAxes(int32_t transform) {
+	return (transform & WL_OUTPUT_TRANSFORM_90) != 0;
+}
+
+static QSize applyOutputTransformToSize(const QSize& size, int32_t transform) {
+	return outputTransformSwapsAxes(transform) ? QSize(size.height(), size.width()) : size;
+}
+
+static QImage applyOutputTransform(const QImage& image, int32_t transform) {
+	if (image.isNull() || transform == WL_OUTPUT_TRANSFORM_NORMAL) return image;
+
+	const QImage src = image.convertToFormat(QImage::Format_ARGB32);
+	const int sw = src.width();
+	const int sh = src.height();
+	const QSize dstSize = applyOutputTransformToSize(src.size(), transform);
+
+	QImage dst(dstSize, src.format());
+	for (int y = 0; y < sh; ++y) {
+		const auto* srcLine = reinterpret_cast<const QRgb*>(src.constScanLine(y));
+		for (int x = 0; x < sw; ++x) {
+			int dx = x;
+			int dy = y;
+
+			switch (transform) {
+			case WL_OUTPUT_TRANSFORM_90:
+				dx = sh - 1 - y;
+				dy = x;
+				break;
+			case WL_OUTPUT_TRANSFORM_180:
+				dx = sw - 1 - x;
+				dy = sh - 1 - y;
+				break;
+			case WL_OUTPUT_TRANSFORM_270:
+				dx = y;
+				dy = sw - 1 - x;
+				break;
+			case WL_OUTPUT_TRANSFORM_FLIPPED:
+				dx = sw - 1 - x;
+				dy = y;
+				break;
+			case WL_OUTPUT_TRANSFORM_FLIPPED_90:
+				dx = y;
+				dy = x;
+				break;
+			case WL_OUTPUT_TRANSFORM_FLIPPED_180:
+				dx = x;
+				dy = sh - 1 - y;
+				break;
+			case WL_OUTPUT_TRANSFORM_FLIPPED_270:
+				dx = sh - 1 - y;
+				dy = sw - 1 - x;
+				break;
+			default: break;
+			}
+
+			auto* dstLine = reinterpret_cast<QRgb*>(dst.scanLine(dy));
+			dstLine[dx] = srcLine[x];
+		}
+	}
+
+	return dst;
+}
+
+static const ScreenGeometry*
+matchScreen(const QList<ScreenGeometry>& screens, const OutputInfo* oi) {
 	if (!oi->name.isEmpty()) {
 		for (const auto& sg: screens) {
 			if (sg.name == oi->name) return &sg;
@@ -333,11 +400,25 @@ static const ScreenGeometry* matchScreen(const QList<ScreenGeometry>& screens, c
 	}
 
 	for (const auto& sg: screens) {
-		if (qAbs(sg.logicalRect.x() - oi->x) <= 1 && qAbs(sg.logicalRect.y() - oi->y) <= 1)
-			return &sg;
+		if (qAbs(sg.logicalRect.x() - oi->x) <= 1 && qAbs(sg.logicalRect.y() - oi->y) <= 1) return &sg;
 	}
 
 	return nullptr;
+}
+
+static QString activeScreenName() {
+	if (auto* screen = QGuiApplication::screenAt(QCursor::pos())) return screen->name();
+
+	if (auto* screen = QGuiApplication::primaryScreen()) return screen->name();
+
+	return QString();
+}
+
+static bool
+outputMatchesTarget(const OutputInfo* oi, const ScreenGeometry* screen, const QString& targetName) {
+	if (targetName.isEmpty()) return true;
+	if (oi && oi->name == targetName) return true;
+	return screen && screen->name == targetName;
 }
 
 static QList<int> axisBoundaries(const QList<CapturedOutput>& captures, bool horizontal) {
@@ -375,8 +456,7 @@ static QHash<int, int> axisNativePositions(const QList<CapturedOutput>& captures
 			const QRect& r = cap.logicalRect;
 			const int capStart = horizontal ? r.left() : r.top();
 			const int capEnd = horizontal ? r.right() + 1 : r.bottom() + 1;
-			if (capStart <= start && capEnd >= end)
-				scale = qMax(scale, axisScaleFor(cap, horizontal));
+			if (capStart <= start && capEnd >= end) scale = qMax(scale, axisScaleFor(cap, horizontal));
 		}
 
 		nativePos += qRound((end - start) * scale);
@@ -386,7 +466,7 @@ static QHash<int, int> axisNativePositions(const QList<CapturedOutput>& captures
 	return mapped;
 }
 
-void Screenshotter::captureAll() {
+void Screenshotter::captureAll(const QString& outputName) {
 	if (m_capturing) return;
 
 	m_capturing = true;
@@ -397,16 +477,21 @@ void Screenshotter::captureAll() {
 	for (auto* s: QGuiApplication::screens()) {
 		screenGeometries.append({s->name(), s->geometry()});
 	}
+	const QString targetName = outputName.isEmpty() ? activeScreenName() : outputName;
 
-	QThreadPool::globalInstance()->start([this, screenGeometries]() {
+	QThreadPool::globalInstance()->start([this, screenGeometries, targetName]() {
 		// Open a dedicated Wayland connection so we don't interfere with Qt's connection
 		struct wl_display* display = wl_display_connect(nullptr);
 		if (!display) {
-			QMetaObject::invokeMethod(this, [this]() {
-				m_capturing = false;
-				emit capturingChanged();
-				emit captureError(QStringLiteral("Failed to connect to Wayland compositor"));
-			}, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(
+			    this,
+			    [this]() {
+				    m_capturing = false;
+				    emit capturingChanged();
+				    emit captureError(QStringLiteral("Failed to connect to Wayland compositor"));
+			    },
+			    Qt::QueuedConnection
+			);
 			return;
 		}
 
@@ -432,43 +517,58 @@ void Screenshotter::captureAll() {
 
 		if (!rs.shm || !rs.screecopyMgr || rs.outputs.isEmpty()) {
 			cleanup();
-			QMetaObject::invokeMethod(this, [this]() {
-				m_capturing = false;
-				emit capturingChanged();
-				emit captureError(
-				    QStringLiteral("Compositor missing wl_shm or zwlr_screencopy_manager_v1")
-				);
-			}, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(
+			    this,
+			    [this]() {
+				    m_capturing = false;
+				    emit capturingChanged();
+				    emit captureError(
+				        QStringLiteral("Compositor missing wl_shm or zwlr_screencopy_manager_v1")
+				    );
+			    },
+			    Qt::QueuedConnection
+			);
 			return;
 		}
 
 		QList<CapturedOutput> captures;
 		for (auto* oi: rs.outputs) {
-			QImage outputImg;
-			if (!captureOutput(rs.screecopyMgr, display, rs.shm, oi->output, false, outputImg))
-				continue;
-
 			const ScreenGeometry* match = matchScreen(screenGeometries, oi);
-			const QRect logicalRect = match
-			    ? match->logicalRect
-			    : QRect(
-			          QPoint(oi->x, oi->y),
-			          QSize(
-			              qMax(1, qRound(static_cast<qreal>(outputImg.width()) / oi->scale)),
-			              qMax(1, qRound(static_cast<qreal>(outputImg.height()) / oi->scale))
-			          )
-			      );
+			if (!outputMatchesTarget(oi, match, targetName)) continue;
 
-			captures.append({oi->name, logicalRect, std::move(outputImg)});
+			QImage outputImg;
+			if (!captureOutput(rs.screecopyMgr, display, rs.shm, oi->output, false, outputImg)) continue;
+			outputImg = applyOutputTransform(outputImg, oi->transform);
+
+			const QRect logicalRect =
+			    match ? match->logicalRect
+			          : QRect(
+			                QPoint(oi->x, oi->y),
+			                QSize(
+			                    qMax(1, qRound(static_cast<qreal>(outputImg.width()) / oi->scale)),
+			                    qMax(1, qRound(static_cast<qreal>(outputImg.height()) / oi->scale))
+			                )
+			            );
+
+			const QString captureName = (match && !match->name.isEmpty()) ? match->name : oi->name;
+			captures.append({captureName, logicalRect, std::move(outputImg)});
 		}
 
 		if (captures.isEmpty()) {
 			cleanup();
-			QMetaObject::invokeMethod(this, [this]() {
-				m_capturing = false;
-				emit capturingChanged();
-				emit captureError(QStringLiteral("All output captures failed"));
-			}, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(
+			    this,
+			    [this, targetName]() {
+				    m_capturing = false;
+				    emit capturingChanged();
+				    const QString message =
+				        targetName.isEmpty()
+				            ? QStringLiteral("Output capture failed")
+				            : QStringLiteral("Output capture failed for %1").arg(targetName);
+				    emit captureError(message);
+			    },
+			    Qt::QueuedConnection
+			);
 			return;
 		}
 
@@ -516,15 +616,19 @@ void Screenshotter::captureAll() {
 		// Store in the image provider so QML can display it without any file I/O.
 		if (auto* prov = ScreenshotProvider::instance()) prov->store(combined);
 
-		QMetaObject::invokeMethod(this, [this, img = std::move(combined), screenRectsJson]() mutable {
-			m_lastCapture = std::move(img);
-			m_screenRects = screenRectsJson;
-			m_imagePath = QStringLiteral("image://screenshotter/current");
-			m_capturing = false;
-			emit capturingChanged();
-			emit imagePathChanged();
-			emit captureComplete();
-		}, Qt::QueuedConnection);
+		QMetaObject::invokeMethod(
+		    this,
+		    [this, img = std::move(combined), screenRectsJson]() mutable {
+			    m_lastCapture = std::move(img);
+			    m_screenRects = screenRectsJson;
+			    m_imagePath = QStringLiteral("image://screenshotter/current");
+			    m_capturing = false;
+			    emit capturingChanged();
+			    emit imagePathChanged();
+			    emit captureComplete();
+		    },
+		    Qt::QueuedConnection
+		);
 	});
 }
 

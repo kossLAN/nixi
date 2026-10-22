@@ -9,7 +9,7 @@ StyledMouseArea {
     id: root
     required property QsMenuEntry entry
     property alias expanded: childrenRevealer.expanded
-    property bool animating: childrenRevealer.animating //|| (childMenuLoader?.item?.animating ?? false)
+    property bool animating: childrenRevealer.animating || (childMenuLoader.item?.animating ?? false)
 
     // appears it won't actually create the handler when only used from MenuItemList.
     onExpandedChanged: {}
@@ -76,7 +76,6 @@ StyledMouseArea {
             }
 
             Item {
-                Layout.fillWidth: true
                 implicitWidth: 22
                 implicitHeight: 22
 
@@ -91,12 +90,15 @@ StyledMouseArea {
 
         Loader {
             id: childMenuLoader
-            active: root.expanded || root.animating
+            // Deliberately childrenRevealer.animating, not root.animating: the
+            // nested term in root.animating reads this loader's item, so using
+            // root.animating here would form a binding loop on unload.
+            active: root.expanded || childrenRevealer.animating
             clip: true
 
             Layout.fillWidth: true
             Layout.preferredWidth: active ? innerRow.implicitWidth + (widthDifference * childrenRevealer.progress) : 0
-            Layout.preferredHeight: active ? item.implicitHeight * childrenRevealer.progress : 0
+            Layout.preferredHeight: active ? (item?.implicitHeight ?? 0) * childrenRevealer.progress : 0
 
             readonly property real widthDifference: {
                 Math.max(0, (item?.implicitWidth ?? 0) - innerRow.implicitWidth);

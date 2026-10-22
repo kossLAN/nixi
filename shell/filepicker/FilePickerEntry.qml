@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Widgets
 
 import qs
@@ -98,11 +97,10 @@ MouseArea {
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
 
-            IconImage {
+            StyledIcon {
                 anchors.centerIn: parent
-                source: Quickshell.iconPath(root.fileIsDir ? "folder" : "text-x-generic")
-                width: 20
-                height: 20
+                icon: root.fileIsDir ? "folder-symbolic" : "text-x-generic-symbolic"
+                implicitSize: 16
             }
         }
 

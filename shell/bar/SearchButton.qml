@@ -10,14 +10,14 @@ import qs.launcher
 StyledMouseArea {
     id: root
     visible: ShellSettings.settings.searchEnabled
-    onClicked: Launcher.launcherOpen = !Launcher.launcherOpen 
+    onClicked: Launcher.launcherOpen = !Launcher.launcherOpen
 
-    IconImage {
+    StyledIcon {
         source: Quickshell.iconPath("search")
 
         anchors {
             fill: parent
-                margins: 1
+            margins: 1
         }
     }
 }

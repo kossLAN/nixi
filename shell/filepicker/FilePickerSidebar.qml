@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Widgets
 
 import qs
 import qs.widgets
@@ -16,32 +14,32 @@ ColumnLayout {
     property var shortcuts: [
         {
             name: "Home",
-            icon: "user-home",
+            icon: "user-home-symbolic",
             path: `file://${root.picker.homePath}`
         },
         {
             name: "Documents",
-            icon: "folder-documents",
+            icon: "folder-documents-symbolic",
             path: `file://${root.picker.homePath}/Documents`
         },
         {
             name: "Downloads",
-            icon: "folder-download",
+            icon: "folder-download-symbolic",
             path: `file://${root.picker.homePath}/Downloads`
         },
         {
             name: "Pictures",
-            icon: "folder-pictures",
+            icon: "folder-pictures-symbolic",
             path: `file://${root.picker.homePath}/Pictures`
         },
         {
             name: "Videos",
-            icon: "folder-videos",
+            icon: "folder-videos-symbolic",
             path: `file://${root.picker.homePath}/Videos`
         },
         {
             name: "Desktop",
-            icon: "user-desktop",
+            icon: "user-desktop-symbolic",
             path: `file://${root.picker.homePath}/Desktop`
         },
     ]
@@ -61,14 +59,26 @@ ColumnLayout {
             Layout.preferredHeight: 28
             radius: 6
 
+            readonly property bool current: root.picker.currentFolder.toString() === shortcutItem.modelData.path
+
             color: {
-                if (root.picker.currentFolder.toString() === shortcutItem.modelData.path)
+                if (shortcutItem.current)
                     return ShellSettings.colors.inactive.highlight;
 
                 if (shortcutMouse.containsMouse)
                     return ShellSettings.colors.active.highlight;
 
                 return "transparent";
+            }
+
+            readonly property color contentColor: {
+                if (shortcutItem.current)
+                    return ShellSettings.colors.inactive.highlightedText;
+
+                if (shortcutMouse.containsMouse)
+                    return ShellSettings.colors.active.highlightedText;
+
+                return ShellSettings.colors.active.windowText;
             }
 
             MouseArea {
@@ -88,14 +98,15 @@ ColumnLayout {
                     rightMargin: 4
                 }
 
-                IconImage {
-                    source: Quickshell.iconPath(shortcutItem.modelData.icon)
-                    Layout.preferredWidth: 18
-                    Layout.preferredHeight: 18
+                StyledIcon {
+                    icon: shortcutItem.modelData.icon
+                    color: shortcutItem.contentColor
+                    implicitSize: 20
                 }
 
                 StyledText {
                     text: shortcutItem.modelData.name
+                    textColor: shortcutItem.contentColor
                     font.pixelSize: 13
                     elide: Text.ElideRight
                     Layout.fillWidth: true

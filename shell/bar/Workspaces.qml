@@ -12,9 +12,9 @@ Item {
     required property var screen
 
     readonly property var screenProj: WindowManager.screenProjection(root.screen)
-    readonly property real workspaceFontPointSize: ShellSettings.sizing.barHeight / 2.5
     readonly property int workspaceIndicatorHeight: Math.max(2, Math.round(ShellSettings.sizing.barHeight / 8))
     readonly property int workspacePadding: 8
+    readonly property int workspacesPerMonitor: 10
 
     readonly property var sortedWorkspaces: {
         if (!screenProj?.windowsets?.length)
@@ -39,16 +39,23 @@ Item {
             workspaceList.currentIndex = activeIndex;
     }
 
+    function wrapWorkspaceNumber(number) {
+        const perMonitor = root.workspacesPerMonitor;
+        return ((number - 1) % perMonitor + perMonitor) % perMonitor + 1;
+    }
+
     function workspaceLabel(workspace, index) {
         if (!workspace)
             return "";
 
         const label = workspace.name ?? workspace.title ?? workspace.idx ?? workspace.id;
 
-        if (label !== undefined && label !== null && `${label}` !== "")
-            return `${label}`;
+        if (label !== undefined && label !== null && `${label}` !== "") {
+            const number = Number(label);
+            return Number.isInteger(number) ? `${root.wrapWorkspaceNumber(number)}` : `${label}`;
+        }
 
-        return `${(workspace.coordinates?.[0] ?? index) + 1}`;
+        return `${root.wrapWorkspaceNumber((workspace.coordinates?.[0] ?? index) + 1)}`;
     }
 
     StyledListView {
@@ -112,7 +119,6 @@ Item {
             readonly property bool isCurrent: ListView.isCurrentItem
 
             checked: false
-            hoverColor: isCurrent ? "transparent" : ShellSettings.colors.inactive.accent
             color: "transparent"
             radius: 0
 
@@ -133,8 +139,8 @@ Item {
             Text {
                 id: workspaceName
                 anchors.fill: parent
-                color: ShellSettings.colors.active.text
-                font.pointSize: root.workspaceFontPointSize
+                color: ShellSettings.colors.active.windowText
+                font.pixelSize: ShellSettings.tokens.fontBar
                 horizontalAlignment: Text.AlignHCenter
                 text: root.workspaceLabel(workspaceButton.modelData, workspaceButton.index)
                 renderType: Text.NativeRendering

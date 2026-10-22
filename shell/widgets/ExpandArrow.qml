@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 
 Item {
     id: root
@@ -33,8 +32,9 @@ Item {
 
     rotation: progress * 90
 
-    IconImage {
-        anchors.fill: parent
-        source: "root:resources/general/right-arrow.svg"
+    StyledIcon {
+        icon: "pan-end"
+        implicitSize: Math.round(Math.min(root.width, root.height) * 0.7)
+        anchors.centerIn: parent
     }
 }

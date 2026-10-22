@@ -1,7 +1,14 @@
 #include "httprequest.h"
 
+#include <QtCore/QByteArray>
+#include <QtCore/QObject>
+#include <QtCore/QString>
+#include <QtCore/qcontainerfwd.h>
+#include <QtCore/qtmetamacros.h>
 #include <QtNetwork/QHttpMultiPart>
 #include <QtNetwork/QHttpPart>
+#include <QtNetwork/QNetworkReply>
+#include <QtNetwork/QNetworkRequest>
 
 HttpRequest::HttpRequest(QObject* parent): QObject(parent) {
 	// Follow HTTP redirects automatically (equivalent to curl -L)
@@ -10,16 +17,24 @@ HttpRequest::HttpRequest(QObject* parent): QObject(parent) {
 
 bool HttpRequest::running() const { return mRunning; }
 
+QVariantMap HttpRequest::responseHeaders() const { return mResponseHeaders; }
+
 void HttpRequest::setRunning(bool r) {
 	if (mRunning == r) return;
 	mRunning = r;
 	emit runningChanged();
 }
 
-void HttpRequest::applyHeaders(QNetworkRequest& req, const QVariantMap& headers) const {
+void HttpRequest::applyHeaders(QNetworkRequest& req, const QVariantMap& headers) {
 	for (auto it = headers.cbegin(); it != headers.cend(); ++it) {
 		req.setRawHeader(it.key().toUtf8(), it.value().toString().toUtf8());
 	}
+}
+
+void HttpRequest::emitChunk(const QByteArray& data) {
+	if (data.isEmpty()) return;
+	const QString text = mDecoder.decode(data);
+	if (!text.isEmpty()) emit dataReceived(text);
 }
 
 // Replace the current in-flight reply.
@@ -33,23 +48,32 @@ void HttpRequest::setReply(QNetworkReply* reply) {
 	}
 
 	mReply = reply;
+	mDecoder.resetState();
+	mResponseHeaders.clear();
+	emit responseHeadersChanged();
 	setRunning(reply != nullptr);
 
 	if (!reply) return;
 
 	connect(reply, &QNetworkReply::readyRead, this, [this]() {
 		if (!mReply) return;
-		QByteArray data = mReply->readAll();
-		if (!data.isEmpty()) emit dataReceived(QString::fromUtf8(data));
+		emitChunk(mReply->readAll());
 	});
 
 	connect(reply, &QNetworkReply::finished, this, [this]() {
 		if (!mReply) return;
-		int status = mReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+		const int status = mReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
 		// Drain any remaining buffered data before closing
-		QByteArray remaining = mReply->readAll();
-		if (!remaining.isEmpty()) emit dataReceived(QString::fromUtf8(remaining));
+		emitChunk(mReply->readAll());
+
+		for (const auto& pair: mReply->rawHeaderPairs()) {
+			mResponseHeaders.insert(
+			    QString::fromLatin1(pair.first).toLower(),
+			    QString::fromUtf8(pair.second)
+			);
+		}
+		emit responseHeadersChanged();
 
 		mReply->deleteLater();
 		mReply = nullptr;
@@ -86,11 +110,11 @@ void HttpRequest::postMultipart(
 	auto* multipart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
 
 	for (const QVariant& v: parts) {
-		QVariantMap p = v.toMap();
-		QString name = p.value("name").toString();
-		QString mimeType = p.value("mimeType", "application/octet-stream").toString();
-		bool isBase64 = p.value("isBase64", false).toBool();
-		QString filename = p.value("filename").toString();
+		const QVariantMap p = v.toMap();
+		const QString name = p.value("name").toString();
+		const QString mimeType = p.value("mimeType", "application/octet-stream").toString();
+		const bool isBase64 = p.value("isBase64", false).toBool();
+		const QString filename = p.value("filename").toString();
 
 		QByteArray body;
 		if (isBase64) {
@@ -112,6 +136,18 @@ void HttpRequest::postMultipart(
 	auto* reply = mNam.post(req, multipart);
 	multipart->setParent(reply); // cleaned up automatically when reply is deleted
 	setReply(reply);
+}
+
+void HttpRequest::send(
+    const QString& method,
+    const QString& url,
+    const QVariantMap& headers,
+    const QString& body
+) {
+	QNetworkRequest req {QUrl {url}};
+	req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+	applyHeaders(req, headers);
+	setReply(mNam.sendCustomRequest(req, method.toUtf8(), body.toUtf8()));
 }
 
 // Abort the current request. No signals fire after this returns.

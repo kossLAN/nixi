@@ -7,16 +7,17 @@ Scope {
     property int notificationId
 
     property string summary: ""
+    property string groupKey: summary
     property Component body: null
+    property string bodyText: ""
     property Component icon: null
     property Component buttons: null
-    property string iconSource: ""
-    property string badgeIconSource: ""
-    property bool badgeIconVisible: false
+    property Component inlineReply: null
     property var timeTracked: new Date()
 
     property bool showOnFullscreen: false
     property bool hovered: false
+    property bool replying: false
     property bool hidden: false
     property bool ownedByNotificationCenter: false
 

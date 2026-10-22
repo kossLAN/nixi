@@ -2,20 +2,19 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
-import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Widgets
 
 import qs
 import qs.widgets
 
+import "../../bar/tray/bluetooth/BluetoothIcons.js" as BluetoothIcons
+
 SettingsBacker {
-    icon: "bluetooth-online"
+    icon: "bluetooth-active"
 
     enabled: ShellSettings.settings.bluetoothEnabled
 
-    summary: "Bluetooth Settings"
+    summary: "Adapter and paired devices"
     label: "Bluetooth"
 
     content: Item {
@@ -24,452 +23,364 @@ SettingsBacker {
 
             anchors {
                 fill: parent
-                margins: 8
+                margins: ShellSettings.tokens.padPanel
+            }
+
+            FloatingCard {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+
+                RowLayout {
+                    spacing: 10
+                    Layout.fillWidth: true
+
+                    StyledIcon {
+                        implicitSize: 22
+                        icon: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? "bluetooth-active" : "bluetooth-disabled"
+                    }
+
+                    ColumnLayout {
+                        spacing: 1
+                        Layout.fillWidth: true
+
+                        StyledText {
+                            text: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.name : "No Adapter"
+                            font.pixelSize: ShellSettings.tokens.fontTitle
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        StyledText {
+                            text: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.adapterId : "N/A"
+                            color: ShellSettings.tokens.textSecondary
+                            font.pixelSize: ShellSettings.tokens.fontBody
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    // Scan Button (like bar widget)
+                    StyledMouseArea {
+                        enabled: Bluetooth.defaultAdapter !== null && Bluetooth.defaultAdapter.enabled
+
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+
+                        onClicked: {
+                            if (Bluetooth.defaultAdapter) {
+                                Bluetooth.defaultAdapter.discovering = !Bluetooth.defaultAdapter.discovering;
+                            }
+                        }
+
+                        Timer {
+                            id: discoveryTimer
+                            interval: 15000
+                            running: Bluetooth.defaultAdapter?.discovering ?? false
+
+                            onTriggered: {
+                                if (Bluetooth.defaultAdapter) {
+                                    Bluetooth.defaultAdapter.discovering = false;
+                                }
+                            }
+                        }
+
+                        StyledIcon {
+                            id: searchIcon
+                            transformOrigin: Item.Center
+                            icon: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.discovering ? "view-refresh" : "edit-find"
+                            implicitSize: 16
+                            anchors.centerIn: parent
+
+                            NumberAnimation on rotation {
+                                from: 0
+                                to: 360
+                                duration: 900
+                                loops: Animation.Infinite
+                                running: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.discovering
+                                onRunningChanged: {
+                                    if (!running)
+                                        searchIcon.rotation = 0;
+                                }
+                            }
+                        }
+                    }
+
+                    ToggleSwitch {
+                        checked: Bluetooth.defaultAdapter?.enabled ?? false
+                        enabled: Bluetooth.defaultAdapter !== null
+
+                        Layout.alignment: Qt.AlignVCenter
+
+                        onCheckedChanged: {
+                            if (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled !== checked) {
+                                Bluetooth.defaultAdapter.enabled = checked;
+                            }
+                        }
+                    }
+                }
+            }
+
+            SectionLabel {
+                title: "Devices"
+                detail: Bluetooth.devices && Bluetooth.devices.values ? `${Bluetooth.devices.values.length} found` : "0 found"
+                Layout.topMargin: 16
             }
 
             StyledRectangle {
-                id: adapterCard
                 color: ShellSettings.colors.active.base
-                clip: true
+                radius: ShellSettings.tokens.radiusControl
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: adapterContent.implicitHeight + 12
+                Layout.fillHeight: true
 
-                layer.enabled: true
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: adapterCard.width
-                        height: adapterCard.height
-                        radius: adapterCard.radius
-                        color: "black"
-                    }
-                }
-
-                ColumnLayout {
-                    id: adapterContent
-                    spacing: 6
+                StyledListView {
+                    id: deviceList
+                    model: Bluetooth.devices
+                    spacing: ShellSettings.tokens.gapRow
+                    clip: true
+                    visible: Bluetooth.devices && Bluetooth.devices.values && Bluetooth.devices.values.length > 0
 
                     anchors {
                         fill: parent
-                        margins: 6
+                        margins: 4
                     }
 
-                    RowLayout {
-                        spacing: 6
-                        Layout.fillWidth: true
+                    delegate: Rectangle {
+                        id: deviceCard
+                        radius: ShellSettings.tokens.radiusControl
+                        color: deviceCard.expanded || deviceHover.hovered ? ShellSettings.colors.active.light : "transparent"
+                        clip: true
 
-                        IconImage {
-                            source: {
-                                if (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled) {
-                                    return Quickshell.iconPath("bluetooth-online");
-                                } else {
-                                    return Quickshell.iconPath("bluetooth-offline");
+                        required property BluetoothDevice modelData
+                        property bool expanded: false
+                        property int collapsedHeight: 52
+                        property int expandedHeight: 56 + dropdownContent.implicitHeight
+
+                        implicitWidth: ListView.view.width
+                        implicitHeight: expanded ? expandedHeight : collapsedHeight
+
+                        HoverHandler {
+                            id: deviceHover
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: deviceCard.expanded = !deviceCard.expanded
+                        }
+
+                        Behavior on implicitHeight {
+                            SmoothedAnimation {
+                                duration: 200
+                            }
+                        }
+
+                        RowLayout {
+                            id: mainRow
+                            spacing: 8
+                            height: 36
+
+                            anchors {
+                                top: parent.top
+                                left: parent.left
+                                right: parent.right
+                                margins: 8
+                            }
+
+                            StyledIcon {
+                                icon: BluetoothIcons.deviceIcon(deviceCard.modelData?.icon ?? "")
+                            }
+
+                            ColumnLayout {
+                                spacing: 1
+
+                                Layout.fillWidth: true
+
+                                StyledText {
+                                    text: deviceCard.modelData && deviceCard.modelData.name ? deviceCard.modelData.name : "Unknown Device"
+                                    font.pixelSize: ShellSettings.tokens.fontBody
+                                    elide: Text.ElideRight
+
+                                    Layout.fillWidth: true
+                                }
+
+                                RowLayout {
+                                    spacing: 4
+                                    Layout.fillWidth: true
+
+                                    StyledText {
+                                        text: deviceCard.modelData ? deviceCard.modelData.address : ""
+                                        color: ShellSettings.tokens.textSecondary
+                                        font.pixelSize: ShellSettings.tokens.fontBody
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StyledRectangle {
+                                        visible: deviceCard.modelData && deviceCard.modelData.batteryAvailable
+                                        radius: height / 2
+                                        Layout.preferredWidth: batteryText.implicitWidth + 6
+                                        Layout.preferredHeight: batteryText.implicitHeight + 2
+
+                                        StyledText {
+                                            id: batteryText
+                                            text: deviceCard.modelData && deviceCard.modelData.batteryAvailable ? `${Math.round(deviceCard.modelData.battery * 100)}%` : ""
+                                            font.pixelSize: ShellSettings.tokens.fontBody
+                                            anchors.centerIn: parent
+                                        }
+                                    }
                                 }
                             }
 
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
+                            StyledMouseArea {
+                                Layout.preferredWidth: 24
+                                Layout.preferredHeight: 24
+
+                                onClicked: {
+                                    if (deviceCard.modelData) {
+                                        if (deviceCard.modelData.connected) {
+                                            deviceCard.modelData.disconnect();
+                                        } else {
+                                            deviceCard.modelData.connect();
+                                        }
+                                    }
+                                }
+
+                                StyledIcon {
+                                    icon: deviceCard.modelData && deviceCard.modelData.connected ? "remove-link" : "link"
+                                    implicitSize: 16
+                                    anchors.centerIn: parent
+                                }
+                            }
+
+                            // Expand Arrow
+                            ExpandArrow {
+                                expanded: deviceCard.expanded
+
+                                Layout.preferredWidth: 24
+                                Layout.preferredHeight: 24
+                            }
                         }
 
+                        // Dropdown Content - below main row with fade
                         ColumnLayout {
-                            spacing: 1
-                            Layout.fillWidth: true
+                            id: dropdownContent
+                            spacing: 6
+                            opacity: deviceCard.expanded ? 1 : 0
+                            visible: opacity > 0
 
-                            StyledText {
-                                text: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.name : "No Adapter"
-                                font.pointSize: 9
-                            }
-
-                            StyledText {
-                                text: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.adapterId : "N/A"
-                                color: ShellSettings.colors.active.windowText.darker(1.5)
-                                font.pointSize: 9
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-
-                        // Scan Button (like bar widget)
-                        StyledMouseArea {
-                            enabled: Bluetooth.defaultAdapter !== null && Bluetooth.defaultAdapter.enabled
-
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-
-                            onClicked: {
-                                if (Bluetooth.defaultAdapter) {
-                                    Bluetooth.defaultAdapter.discovering = !Bluetooth.defaultAdapter.discovering;
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 150
                                 }
                             }
 
-                            Timer {
-                                id: discoveryTimer
-                                interval: 15000
-                                running: Bluetooth.defaultAdapter?.discovering ?? false
+                            anchors {
+                                top: mainRow.bottom
+                                left: parent.left
+                                right: parent.right
+                                margins: 8
+                                topMargin: 4
+                            }
 
-                                onTriggered: {
-                                    if (Bluetooth.defaultAdapter) {
-                                        Bluetooth.defaultAdapter.discovering = false;
+                            // Paired Toggle
+                            RowLayout {
+                                spacing: 8
+                                Layout.fillWidth: true
+
+                                StyledText {
+                                    text: "Paired"
+                                    font.pixelSize: ShellSettings.tokens.fontBody
+                                    Layout.fillWidth: true
+                                }
+
+                                ToggleSwitch {
+                                    checked: deviceCard.modelData?.paired ?? false
+                                    enabled: deviceCard.modelData !== null && !deviceCard.modelData.paired
+
+                                    onCheckedChanged: {
+                                        if (deviceCard.modelData && checked && !deviceCard.modelData.paired) {
+                                            deviceCard.modelData.pair();
+                                        }
                                     }
                                 }
                             }
 
-                            IconImage {
-                                id: searchIcon
-                                transformOrigin: Item.Center
+                            RowLayout {
+                                spacing: 8
+                                Layout.fillWidth: true
 
-                                source: {
-                                    if (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.discovering) {
-                                        return Quickshell.iconPath("view-refresh");
-                                    } else {
-                                        return Quickshell.iconPath("search");
-                                    }
+                                StyledText {
+                                    text: "Trusted"
+                                    font.pixelSize: ShellSettings.tokens.fontBody
+                                    Layout.fillWidth: true
                                 }
 
-                                anchors {
-                                    fill: parent
-                                    margins: 2
-                                }
+                                ToggleSwitch {
+                                    checked: deviceCard.modelData?.trusted ?? false
+                                    enabled: deviceCard.modelData !== null && deviceCard.modelData.paired
 
-                                NumberAnimation on rotation {
-                                    from: 0
-                                    to: 360
-                                    duration: 900
-                                    loops: Animation.Infinite
-                                    running: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.discovering
-                                    onRunningChanged: {
-                                        if (!running)
-                                            searchIcon.rotation = 0;
+                                    onCheckedChanged: {
+                                        if (deviceCard.modelData && deviceCard.modelData.trusted !== checked) {
+                                            deviceCard.modelData.trusted = checked;
+                                        }
                                     }
                                 }
                             }
-                        }
 
-                        ToggleSwitch {
-                            checked: Bluetooth.defaultAdapter?.enabled ?? false
-                            enabled: Bluetooth.defaultAdapter !== null
+                            StyledButton {
+                                enabled: deviceCard.modelData !== null && deviceCard.modelData.paired
 
-                            Layout.alignment: Qt.AlignVCenter
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 24
 
-                            onCheckedChanged: {
-                                if (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled !== checked) {
-                                    Bluetooth.defaultAdapter.enabled = checked;
+                                onClicked: {
+                                    if (deviceCard.modelData) {
+                                        deviceCard.modelData.forget();
+                                        deviceCard.expanded = false;
+                                    }
+                                }
+
+                                RowLayout {
+                                    spacing: 4
+                                    anchors.centerIn: parent
+
+                                    StyledIcon {
+                                        icon: "edit-delete"
+                                        implicitSize: 16
+                                    }
+
+                                    StyledText {
+                                        text: "Forget Device"
+                                        font.pixelSize: ShellSettings.tokens.fontBody
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
-
-            // Devices Section Header
-            RowLayout {
-                spacing: 6
-
-                Layout.fillWidth: true
-
-                StyledText {
-                    text: "Devices"
-                    font.pointSize: 9
                 }
 
                 Item {
-                    Layout.fillWidth: true
-                }
+                    visible: !Bluetooth.devices || !Bluetooth.devices.values || Bluetooth.devices.values.length === 0
+                    anchors.fill: parent
 
-                StyledText {
-                    text: Bluetooth.devices && Bluetooth.devices.values ? `${Bluetooth.devices.values.length} found` : "0 found"
-                    color: ShellSettings.colors.active.windowText.darker(1.5)
-                    font.pointSize: 9
-                }
-            }
-
-            Separator {
-                Layout.fillWidth: true
-            }
-
-            // Device List
-            StyledListView {
-                id: deviceList
-                model: Bluetooth.devices
-                spacing: 4
-                clip: true
-                visible: Bluetooth.devices && Bluetooth.devices.values && Bluetooth.devices.values.length > 0
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                delegate: StyledRectangle {
-                    id: deviceCard
-                    color: ShellSettings.colors.active.base
-                    clip: true
-
-                    required property BluetoothDevice modelData
-                    property bool expanded: false
-                    property int collapsedHeight: 52
-                    property int expandedHeight: 56 + dropdownContent.implicitHeight
-
-                    implicitWidth: ListView.view.width
-                    implicitHeight: expanded ? expandedHeight : collapsedHeight
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: deviceCard.expanded = !deviceCard.expanded
-                    }
-
-                    Behavior on implicitHeight {
-                        SmoothedAnimation {
-                            duration: 200
-                        }
-                    }
-
-                    RowLayout {
-                        id: mainRow
-                        spacing: 8
-                        height: 36
-
-                        anchors {
-                            top: parent.top
-                            left: parent.left
-                            right: parent.right
-                            margins: 8
-                        }
-
-                        IconImage {
-                            source: deviceCard.modelData && deviceCard.modelData.icon ? Quickshell.iconPath(deviceCard.modelData.icon) : Quickshell.iconPath("bluetooth-active")
-
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-                        }
-
-                        ColumnLayout {
-                            spacing: 1
-
-                            Layout.fillWidth: true
-
-                            StyledText {
-                                text: deviceCard.modelData && deviceCard.modelData.name ? deviceCard.modelData.name : "Unknown Device"
-                                font.pointSize: 9
-                                elide: Text.ElideRight
-
-                                Layout.fillWidth: true
-                            }
-
-                            RowLayout {
-                                spacing: 4
-                                Layout.fillWidth: true
-
-                                StyledText {
-                                    text: deviceCard.modelData ? deviceCard.modelData.address : ""
-                                    color: ShellSettings.colors.active.windowText.darker(1.5)
-                                    font.pointSize: 9
-                                    elide: Text.ElideRight
-                                }
-
-                                StyledRectangle {
-                                    radius: 3
-                                    Layout.preferredWidth: statusText.implicitWidth + 6
-                                    Layout.preferredHeight: statusText.implicitHeight + 2
-
-                                    StyledText {
-                                        id: statusText
-                                        text: {
-                                            if (!deviceCard.modelData)
-                                                return "Unknown";
-                                            if (deviceCard.modelData.connected)
-                                                return "Connected";
-                                            if (deviceCard.modelData.pairing)
-                                                return "Pairing...";
-                                            if (deviceCard.modelData.paired)
-                                                return "Paired";
-                                            return "Available";
-                                        }
-                                        font.pointSize: 9
-                                        anchors.centerIn: parent
-                                    }
-                                }
-
-                                StyledRectangle {
-                                    visible: deviceCard.modelData && deviceCard.modelData.batteryAvailable
-                                    radius: 3
-                                    Layout.preferredWidth: batteryText.implicitWidth + 6
-                                    Layout.preferredHeight: batteryText.implicitHeight + 2
-
-                                    StyledText {
-                                        id: batteryText
-                                        text: deviceCard.modelData && deviceCard.modelData.batteryAvailable ? `${Math.round(deviceCard.modelData.battery * 100)}%` : ""
-                                        font.pointSize: 9
-                                        anchors.centerIn: parent
-                                    }
-                                }
-                            }
-                        }
-
-                        StyledMouseArea {
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-
-                            onClicked: {
-                                if (deviceCard.modelData) {
-                                    if (deviceCard.modelData.connected) {
-                                        deviceCard.modelData.disconnect();
-                                    } else {
-                                        deviceCard.modelData.connect();
-                                    }
-                                }
-                            }
-
-                            IconImage {
-                                source: {
-                                    if (deviceCard.modelData && deviceCard.modelData.connected) {
-                                        return Quickshell.iconPath("network-disconnect-symbolic");
-                                    } else {
-                                        return Quickshell.iconPath("network-connect-symbolic");
-                                    }
-                                }
-                                anchors.fill: parent
-                                anchors.margins: 2
-                            }
-                        }
-
-                        // Expand Arrow
-                        ExpandArrow {
-                            expanded: deviceCard.expanded
-
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-                        }
-                    }
-
-                    // Dropdown Content - below main row with fade
                     ColumnLayout {
-                        id: dropdownContent
-                        spacing: 6
-                        opacity: deviceCard.expanded ? 1 : 0
-                        visible: opacity > 0
+                        anchors.centerIn: parent
+                        spacing: 12
 
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: 150
-                            }
+                        StyledIcon {
+                            icon: "bluetooth-active"
+                            color: ShellSettings.tokens.textSecondary
+                            implicitSize: 36
+                            Layout.alignment: Qt.AlignHCenter
                         }
 
-                        anchors {
-                            top: mainRow.bottom
-                            left: parent.left
-                            right: parent.right
-                            margins: 8
-                            topMargin: 4
+                        StyledText {
+                            text: Bluetooth.defaultAdapter?.enabled ? "No devices found\nEnable scanning to discover devices" : "Bluetooth is disabled\nEnable it to see devices"
+                            horizontalAlignment: Text.AlignHCenter
+                            color: ShellSettings.tokens.textSecondary
+                            font.pixelSize: ShellSettings.tokens.fontBody
+                            Layout.alignment: Qt.AlignHCenter
                         }
-
-                        Rectangle {
-                            color: ShellSettings.colors.active.mid
-                            Layout.fillWidth: true
-                            height: 1
-                        }
-
-                        // Paired Toggle
-                        RowLayout {
-                            spacing: 8
-                            Layout.fillWidth: true
-
-                            StyledText {
-                                text: "Paired"
-                                font.pointSize: 9
-                                Layout.fillWidth: true
-                            }
-
-                            ToggleSwitch {
-                                checked: deviceCard.modelData?.paired ?? false
-                                enabled: deviceCard.modelData !== null && !deviceCard.modelData.paired
-
-                                onCheckedChanged: {
-                                    if (deviceCard.modelData && checked && !deviceCard.modelData.paired) {
-                                        deviceCard.modelData.pair();
-                                    }
-                                }
-                            }
-                        }
-
-                        RowLayout {
-                            spacing: 8
-                            Layout.fillWidth: true
-
-                            StyledText {
-                                text: "Trusted"
-                                font.pointSize: 9
-                                Layout.fillWidth: true
-                            }
-
-                            ToggleSwitch {
-                                checked: deviceCard.modelData?.trusted ?? false
-                                enabled: deviceCard.modelData !== null && deviceCard.modelData.paired
-
-                                onCheckedChanged: {
-                                    if (deviceCard.modelData && deviceCard.modelData.trusted !== checked) {
-                                        deviceCard.modelData.trusted = checked;
-                                    }
-                                }
-                            }
-                        }
-
-                        StyledButton {
-                            enabled: deviceCard.modelData !== null && deviceCard.modelData.paired
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 24
-
-                            onClicked: {
-                                if (deviceCard.modelData) {
-                                    deviceCard.modelData.forget();
-                                    deviceCard.expanded = false;
-                                }
-                            }
-
-                            RowLayout {
-                                spacing: 4
-                                anchors.centerIn: parent
-
-                                IconImage {
-                                    source: Quickshell.iconPath("edit-delete")
-                                    Layout.preferredWidth: 14
-                                    Layout.preferredHeight: 14
-                                }
-
-                                StyledText {
-                                    text: "Forget Device"
-                                    font.pointSize: 9
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Item {
-                visible: !Bluetooth.devices || !Bluetooth.devices.values || Bluetooth.devices.values.length === 0
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 12
-
-                    IconImage {
-                        source: Quickshell.iconPath("bluetooth-online")
-                        Layout.preferredWidth: 48
-                        Layout.preferredHeight: 48
-                        Layout.alignment: Qt.AlignHCenter
-                        opacity: 0.5
-                    }
-
-                    StyledText {
-                        text: Bluetooth.defaultAdapter?.enabled ? "No devices found\nEnable scanning to discover devices" : "Bluetooth is disabled\nEnable it to see devices"
-                        horizontalAlignment: Text.AlignHCenter
-                        color: ShellSettings.colors.active.windowText.darker(1.5)
-                        font.pointSize: 9
-                        Layout.alignment: Qt.AlignHCenter
                     }
                 }
             }

@@ -12,6 +12,7 @@ import qs.bar.tray.systray
 import qs.bar.tray.bluetooth
 import qs.bar.tray.wifi
 import qs.bar.tray.gsr
+import qs.bar.tray.sysmon
 
 Rectangle {
     id: root
@@ -24,7 +25,9 @@ Rectangle {
         BluetoothMenu {},
         WifiMenu {},
         PowerMenu {},
-        VolumeIndicator {}
+        VolumeIndicator {},
+        CpuGauge {},
+        MemoryGauge {}
     ]
 
     property list<TrayBacker> sysTrayItems: []
@@ -164,7 +167,7 @@ Rectangle {
 
                 property bool showMenu: false
 
-                Layout.preferredWidth: height
+                Layout.preferredWidth: Math.max(height, iconLoader.implicitWidth)
                 Layout.fillHeight: true
 
                 // Drop area for reordering
@@ -211,7 +214,7 @@ Rectangle {
 
                     Drag.dragType: Drag.Automatic
                     Drag.supportedActions: Qt.MoveAction
-                    Drag.imageSource: delegate.modelData.icon
+                    Drag.imageSource: delegate.modelData.iconSource
                     Drag.imageSourceSize: Qt.size(20, 20)
                     Drag.active: dragHandler.active
                     Drag.mimeData: {
@@ -239,13 +242,14 @@ Rectangle {
                     show: delegate.showMenu
                     onClosed: delegate.showMenu = false
 
+                    contentAnimating: menuLoader.item?.animating ?? false
                     implicitWidth: menuLoader.implicitWidth
                     implicitHeight: menuLoader.implicitHeight
 
                     Loader {
                         id: menuLoader
-                        active: delegate.modelData.menu
-                        sourceComponent: delegate.modelData.menu
+                        active: delegate.modelData.menu && (delegate.showMenu || delegate.menu.visible)
+                        sourceComponent: active ? delegate.modelData.menu : null
                         anchors.fill: parent
                     }
 
@@ -256,6 +260,10 @@ Rectangle {
                             if (delegate.rootRef.draggedItem !== delegate.modelData) {
                                 delegate.showMenu = !delegate.showMenu;
                             }
+                        }
+
+                        function onCloseRequested() {
+                            delegate.showMenu = false;
                         }
                     }
                 }

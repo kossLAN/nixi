@@ -10,7 +10,7 @@ import qs.launcher.settings
 
 SettingsBacker {
     icon: "audio-volume-high"
-    summary: "Volume Settings"
+    summary: "Output and input devices, per-app levels"
     label: "Volume"
 
     content: Item {
@@ -44,16 +44,16 @@ SettingsBacker {
 
             anchors {
                 fill: parent
-                margins: 8
+                margins: ShellSettings.tokens.padPanel
             }
 
             // Tab Bar
             TopBar {
                 id: tabBar
                 color: ShellSettings.colors.active.base
-                model: ["applications-multimedia", "audio-speakers", "audio-input-microphone"]
+                model: ["window", "audio-volume-high", "audio-input-microphone"]
                 currentIndex: container.currentTab
-                onCurrentIndexChanged: container.currentTab = currentIndex
+                onActivated: index => container.currentTab = index
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36

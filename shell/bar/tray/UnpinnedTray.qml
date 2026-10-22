@@ -52,7 +52,7 @@ Item {
             }
         }
 
-        IconImage {
+        StyledIcon {
             anchors.fill: parent
             anchors.margins: 4
             source: Quickshell.iconPath("arrow-down")
@@ -60,7 +60,7 @@ Item {
         }
     }
 
-    IconImage {
+    StyledIcon {
         anchors.fill: parent
         anchors.margins: 4
         source: Quickshell.iconPath("arrow-down")
@@ -77,6 +77,7 @@ Item {
             root.selectedTray = null;
         }
 
+        contentAnimating: contentLoader.item?.animating ?? false
         implicitWidth: contentLoader.implicitWidth
         implicitHeight: contentLoader.implicitHeight
 
@@ -95,6 +96,15 @@ Item {
                 to: 1
                 duration: 200
                 easing.type: Easing.InCubic
+            }
+        }
+
+        Connections {
+            target: root.selectedTray
+
+            function onCloseRequested() {
+                root.showMenu = false;
+                root.selectedTray = null;
             }
         }
 
@@ -145,7 +155,7 @@ Item {
 
                             readonly property bool isDragging: root.tray.draggedItem === modelData
 
-                            Layout.preferredWidth: gridContainer.iconSize
+                            Layout.preferredWidth: Math.max(gridContainer.iconSize, gridIconLoader.implicitWidth)
                             Layout.preferredHeight: gridContainer.iconSize
 
                             Loader {
@@ -166,7 +176,7 @@ Item {
 
                             Drag.dragType: Drag.Automatic
                             Drag.supportedActions: Qt.MoveAction
-                            Drag.imageSource: modelData.icon
+                            Drag.imageSource: modelData.iconSource
                             Drag.imageSourceSize: Qt.size(20, 20)
                             Drag.active: dragHandler.active
                             Drag.mimeData: {
@@ -196,6 +206,7 @@ Item {
             id: trayMenuComponent
 
             Loader {
+                property bool animating: item?.animating ?? false
                 sourceComponent: root.selectedTray?.menu ?? null
             }
         }

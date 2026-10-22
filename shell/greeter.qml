@@ -9,13 +9,14 @@ import qs.lockscreen
 
 ShellRoot {
     id: root
+    readonly property string session: Quickshell.env("GREETER_SESSION") || "start-hyprland"
 
     GreeterContext {
         id: context
 
         onLaunch: {
             lock.locked = false;
-            Greetd.launch(context.state.session.split(","));
+            Greetd.launch(root.session.split(","));
         }
     }
 
@@ -27,7 +28,6 @@ ShellRoot {
             LockSurface {
                 state: context.state
                 wallpaper: "root:resources/general/greeter.jpg"
-                showSessionSelector: true
                 anchors.fill: parent
             }
         }

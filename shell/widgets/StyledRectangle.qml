@@ -3,7 +3,7 @@ import qs
 
 Rectangle {
     id: root
-    radius: 12
+    radius: ShellSettings.tokens.radiusSurface
     color: ShellSettings.colors.active.window
 
     border {

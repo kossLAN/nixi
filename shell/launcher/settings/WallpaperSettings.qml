@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Qt.labs.folderlistmodel
-import Quickshell
 import Quickshell.Widgets
 
 import qs
@@ -12,9 +11,9 @@ import qs.widgets
 import qs.filepicker
 
 SettingsBacker {
-    icon: "x-shape-image"
+    icon: "image-x-generic-symbolic"
 
-    summary: "Wallpaper Settings"
+    summary: "Background image and wallpaper folder"
     label: "Wallpaper"
 
     content: Item {
@@ -32,7 +31,7 @@ SettingsBacker {
 
             anchors {
                 fill: parent
-                margins: 8
+                margins: ShellSettings.tokens.padPanel
             }
 
             Item {
@@ -51,7 +50,7 @@ SettingsBacker {
 
                 ClippingRectangle {
                     id: preview
-                    radius: 12
+                    radius: ShellSettings.tokens.radiusSurface
                     anchors.fill: parent
 
                     Image {
@@ -61,45 +60,20 @@ SettingsBacker {
                 }
             }
 
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 32
-                Layout.topMargin: 40
-
-                StyledButton {
-                    color: ShellSettings.colors.active.base
-                    radius: 8
-                    implicitWidth: 32
-                    implicitHeight: 32
-
-                    anchors {
-                        right: parent.right
-                        verticalCenter: parent.verticalCenter
-                    }
-
-                    onClicked: folderPicker.open()
-
-                    IconImage {
-                        source: Quickshell.iconPath("x-shape-image")
-
-                        anchors {
-                            fill: parent
-                            margins: 2
-                        }
-                    }
-                }
-            }
-
             StyledRectangle {
                 color: ShellSettings.colors.active.base
-                radius: 8
+                radius: ShellSettings.tokens.radiusControl
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.topMargin: 40
 
                 GridView {
                     id: wallpaperGrid
+
+                    readonly property int columns: 6
+
                     clip: true
-                    cellWidth: width / 6
+                    cellWidth: width / columns
                     cellHeight: cellWidth
 
                     anchors {
@@ -111,6 +85,35 @@ SettingsBacker {
                         id: builtinFolder
                         folder: ShellSettings.settings.wallpapersPath
                         nameFilters: ["*.jpg", "*.png", "*.jpeg", "*.webp"]
+                    }
+
+                    // The footer sits below the last row, so the tile is pulled
+                    // back up into that row whenever it has a free cell.
+                    footer: Item {
+                        id: folderFooter
+
+                        readonly property int column: builtinFolder.count % wallpaperGrid.columns
+
+                        width: wallpaperGrid.width
+                        height: folderFooter.column === 0 ? wallpaperGrid.cellHeight : 0
+
+                        StyledMouseArea {
+                            id: folderTile
+
+                            x: folderFooter.column * wallpaperGrid.cellWidth + 4
+                            y: (folderFooter.column === 0 ? 0 : -wallpaperGrid.cellHeight) + 4
+                            width: wallpaperGrid.cellWidth - 8
+                            height: wallpaperGrid.cellHeight - 8
+                            radius: ShellSettings.tokens.radiusControl / 2
+
+                            onClicked: folderPicker.open()
+
+                            StyledIcon {
+                                icon: "folder-symbolic"
+                                color: folderTile.containsMouse ? ShellSettings.colors.active.windowText : ShellSettings.tokens.textSecondary
+                                anchors.centerIn: parent
+                            }
+                        }
                     }
 
                     delegate: MouseArea {
@@ -128,7 +131,7 @@ SettingsBacker {
 
                         ClippingRectangle {
                             color: ShellSettings.colors.active.base
-                            radius: 4
+                            radius: ShellSettings.tokens.radiusControl / 2
 
                             anchors {
                                 fill: parent
@@ -146,8 +149,7 @@ SettingsBacker {
 
                             Rectangle {
                                 visible: wallpaper.containsMouse
-                                color: "white"
-                                opacity: 0.1
+                                color: ShellSettings.tokens.hover
                                 anchors.fill: parent
                             }
                         }

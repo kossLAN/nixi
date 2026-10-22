@@ -1,30 +1,47 @@
 import QtQuick
-import QtQuick.Layouts
-import Quickshell.Widgets
 import Quickshell.Services.UPower
 
 import qs.widgets
-import qs
 
-Item {
+ListRow {
     id: root
 
     required property UPowerDevice device
-    required property string icon
+    property string fallbackIcon
 
-    function formatTime(seconds) {
-        if (seconds <= 0 || !isFinite(seconds))
-            return "";
-
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-
-        if (hours > 0) {
-            return hours + "h " + minutes + "m";
-        } else {
-            return minutes + "m";
+    icon: {
+        switch (root.device?.type) {
+        case UPowerDeviceType.Mouse:
+            return "input-mouse";
+        case UPowerDeviceType.Keyboard:
+            return "input-keyboard";
+        case UPowerDeviceType.Headset:
+        case UPowerDeviceType.Headphones:
+            return "audio-headphones";
+        case UPowerDeviceType.GamingInput:
+            return "input-gaming";
+        case UPowerDeviceType.Phone:
+            return "phone";
+        case UPowerDeviceType.Tablet:
+            return "tablet-symbolic";
+        case UPowerDeviceType.Pen:
+            return "draw-freehand";
+        case UPowerDeviceType.Speakers:
+            return "audio-speakers";
+        default:
+            return root.fallbackIcon;
         }
     }
+
+    title: {
+        if (!root.device)
+            return "Unknown Device";
+
+        const model = root.device.model;
+        return model !== "" ? model : root.getDeviceTypeName();
+    }
+
+    subtitle: root.getDeviceTypeName()
 
     function getDeviceTypeName() {
         if (!root.device)
@@ -37,52 +54,7 @@ Item {
         return "Device";
     }
 
-    RowLayout {
-        spacing: 8
-        anchors.fill: parent
-
-        IconImage {
-            source: root.icon
-            Layout.preferredWidth: this.height
-            Layout.fillHeight: true
-            Layout.margins: 4
-        }
-
-        ColumnLayout {
-            spacing: 0
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.alignment: Qt.AlignVCenter
-
-            StyledText {
-                text: {
-                    if (!root.device)
-                        return "Unknown Device";
-                    if (root.device.isLaptopBattery)
-                        return "Laptop Battery";
-                    const model = root.device.model;
-                    return model !== "" ? model : root.getDeviceTypeName();
-                }
-                color: ShellSettings.colors.active.windowText
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                Layout.preferredHeight: contentHeight
-            }
-
-            StyledText {
-                text: root.device ? Math.round(root.device.percentage * 100) + "%" : "?"
-                color: ShellSettings.colors.active.windowText.darker(1.5)
-                Layout.fillWidth: true
-                Layout.preferredHeight: contentHeight
-            }
-        }
-
-        StyledText {
-            color: ShellSettings.colors.active.windowText.darker(1.3)
-            visible: root.device && ((root.device.state === 1 && root.device.timeToFull > 0) || (root.device.state === 2 && root.device.timeToEmpty > 0))
-            text: root.device ? root.formatTime(root.device.state === 1 ? root.device.timeToFull : root.device.timeToEmpty) : ""
-            Layout.alignment: Qt.AlignVCenter
-            Layout.rightMargin: 8
-        }
+    StyledText {
+        text: root.device ? `${Math.round(root.device.percentage * 100)}%` : "?"
     }
 }

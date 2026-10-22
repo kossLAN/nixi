@@ -6,17 +6,17 @@
 
 class ScreenshotProvider: public QQuickImageProvider {
 public:
-    ScreenshotProvider();
+	ScreenshotProvider();
 
-    QImage requestImage(const QString& id, QSize* size, const QSize& requestedSize) override;
-    void store(const QImage& image);
+	QImage requestImage(const QString& id, QSize* size, const QSize& requestedSize) override;
+	void store(const QImage& image);
 
-    static ScreenshotProvider* instance();
-    static void setInstance(ScreenshotProvider* provider);
+	static ScreenshotProvider* instance();
+	static void setInstance(ScreenshotProvider* provider);
 
 private:
-    mutable QMutex m_mutex;
-    QImage m_image;
+	mutable QMutex m_mutex;
+	QImage m_image;
 
-    static ScreenshotProvider* s_instance;
+	static ScreenshotProvider* s_instance;
 };

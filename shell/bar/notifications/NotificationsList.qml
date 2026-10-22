@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 
 import qs.bar
@@ -13,169 +12,85 @@ ListView {
 
     required property PopupItem menu
 
-    property var animatedSummaries: ({})
+    property var expandedGroups: ({})
+
+    function setExpanded(key: string, expanded: bool) {
+        if (!!root.expandedGroups[key] === expanded)
+            return;
+
+        const groups = Object.assign({}, root.expandedGroups);
+
+        if (expanded)
+            groups[key] = true;
+        else
+            delete groups[key];
+
+        root.expandedGroups = groups;
+    }
 
     function clearNotifications() {
-        for (let i = 0; i < count; i++) {
-            itemAtIndex(i)?.discard();
-        }
+        const keys = [...root.model.values];
+        const stacks = keys.map((_, i) => root.itemAtIndex(i));
+        let order = 0;
+
+        keys.forEach((key, i) => {
+            if (stacks[i])
+                stacks[i].dismiss(40 * order++);
+            else
+                Notifications.hiddenNotifications.filter(n => n.groupKey === key).forEach(n => n.discard());
+        });
     }
 
     model: ScriptModel {
-        objectProp: "id"
-        values: {
-            const notifications = [...Notifications.hiddenNotifications];
-            const groups = new Map();
+        values: [...new Set(Notifications.hiddenNotifications.map(n => n.groupKey))]
+    }
 
-            for (const notif of notifications) {
-                const key = notif.summary;
+    delegate: NotificationStack {
+        required property string modelData
 
-                if (!groups.has(key))
-                    groups.set(key, []);
+        width: ListView.view.width
+        menu: root.menu
+        backers: Notifications.hiddenNotifications.filter(n => n.groupKey === modelData).sort((a, b) => b.timeTracked - a.timeTracked)
+        expanded: root.expandedGroups[modelData] ?? false
 
-                groups.get(key).push(notif);
-            }
+        onToggleRequested: root.setExpanded(modelData, !expanded)
 
-            return Array.from(groups.values()).map(group => {
-                group.sort((a, b) => b.timeTracked - a.timeTracked);
-
-                return {
-                    id: group[0].summary,
-                    backers: group,
-                    latest: group[0],
-                    summary: group[0].summary
-                };
-            });
+        onBackersChanged: {
+            if (backers.length < 2)
+                root.setExpanded(modelData, false);
         }
     }
 
-    delegate: Item {
-        id: delegate
-
-        required property var modelData
-        required property int index
-
-        property list<NotificationBacker> backers: modelData.backers
-        property NotificationBacker latest: modelData.latest
-        property string summary: modelData.summary
-
-        function discard() {
-            delete root.animatedSummaries[delegate.summary];
-            exitAnimation.start();
-        }
-
-        implicitWidth: ListView.view.width
-        implicitHeight: notificationItem.implicitHeight
-        clip: true
-
-        NotificationItem {
-            id: notificationItem
-            menu: root.menu
-
-            implicitWidth: parent.width
-
-            scale: delegate.contentScale
-            transformOrigin: Item.Center
-
-            Behavior on implicitHeight {
-                enabled: !entryAnimation.running
-
-                NumberAnimation {
-                    duration: 200
-                    easing.type: Easing.InOutQuad
-                }
-            }
-
-            backer: groupBacker
-        }
-
-        NotificationBacker {
-            id: groupBacker
-            summary: delegate.latest?.summary ?? ""
-            iconSource: delegate.latest?.iconSource ?? ""
-            badgeIconSource: delegate.latest?.badgeIconSource ?? ""
-            badgeIconVisible: delegate.latest?.badgeIconVisible ?? false
-            icon: groupBacker.iconSource !== "" ? groupIconComponent : (delegate.latest?.icon ?? null)
-            timeTracked: delegate.latest?.timeTracked ?? new Date()
-
-            body: bodyComponent
-
-            onDiscard: delegate.discard()
-        }
-
-        Component {
-            id: groupIconComponent
-
-            NotificationIcon {
-                iconSource: groupBacker.iconSource
-                badgeIconSource: groupBacker.badgeIconSource
-                badgeIconVisible: groupBacker.badgeIconVisible
-            }
-        }
-
-        Component {
-            id: bodyComponent
-
-            ColumnLayout {
-                spacing: 4
-
-                Repeater {
-                    model: ScriptModel {
-                        values: [...delegate.backers]
-                    }
-
-                    Loader {
-                        required property NotificationBacker modelData
-
-                        active: modelData?.body ?? false
-                        sourceComponent: modelData?.body ?? null
-
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-        }
-
-        property real contentScale: 1
-
-        Component.onCompleted: {
-            if (!root.animatedSummaries[delegate.summary]) {
-                root.animatedSummaries[delegate.summary] = true;
-                entryAnimation.start();
-            }
-        }
-
+    add: Transition {
         NumberAnimation {
-            id: entryAnimation
-            target: delegate
-            property: "contentScale"
-            from: 0
-            to: 1
-            duration: 200
+            property: "slide"
+            from: 80
+            to: 0
+            duration: 250
             easing.type: Easing.OutCubic
         }
 
         NumberAnimation {
-            id: exitAnimation
-            target: delegate
-            property: "contentScale"
-            from: 1
-            to: 0
-            duration: 200
-            easing.type: Easing.InCubic
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 250
+            easing.type: Easing.OutCubic
+        }
+    }
 
-            onFinished: {
-                for (const backer of delegate.backers) {
-                    Qt.callLater(backer.discarded);
-                }
-            }
+    addDisplaced: Transition {
+        NumberAnimation {
+            property: "y"
+            duration: 250
+            easing.type: Easing.OutCubic
         }
     }
 
     removeDisplaced: Transition {
         NumberAnimation {
             property: "y"
-            duration: 200
+            duration: 250
             easing.type: Easing.OutCubic
         }
     }

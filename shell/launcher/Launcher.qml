@@ -10,17 +10,14 @@ import Quickshell.Wayland
 import qs
 import qs.widgets
 import qs.launcher.settings
-import qs.launcher.chat
 
 Singleton {
     property alias launcherOpen: persist.launcherOpen
-    property alias chatFloatingOpen: persist.chatFloatingOpen
 
     PersistentProperties {
         id: persist
 
         property bool launcherOpen: false
-        property bool chatFloatingOpen: false
     }
 
     IpcHandler {
@@ -49,7 +46,7 @@ Singleton {
             exclusiveZone: 0
 
             WlrLayershell.namespace: "shell:launcher"
-            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             anchors {
@@ -77,23 +74,23 @@ Singleton {
                 x: Math.max(0, Math.min(manager.centerX - (view.width / 2), panel.width - view.width))
 
                 y: {
+                    const position = ShellSettings.launcherPositionFor(panel.screen);
                     let pos;
-                    if (ShellSettings.sizing.launcherPosition.y === -1)
+                    if (position.y === -1)
                         pos = (panel.screen.height / 2) - 325;
                     else
-                        pos = ShellSettings.sizing.launcherPosition.y;
+                        pos = position.y;
 
                     return Math.max(0, Math.min(pos, panel.height - view.height));
                 }
 
-                function setPositon() {
+                function setPosition() {
                     view.x = Math.max(0, Math.min(view.x, panel.width - view.width));
                     view.y = Math.max(0, Math.min(view.y, panel.height - view.height));
 
                     manager.centerX = view.x + view.width / 2;
 
-                    ShellSettings.sizing.launcherPosition.centerX = manager.centerX;
-                    ShellSettings.sizing.launcherPosition.y = view.y;
+                    ShellSettings.setLauncherPosition(panel.screen, manager.centerX, view.y);
 
                     view.x = Qt.binding(() => Math.max(0, Math.min(manager.centerX - (view.width / 2), panel.width - view.width)));
                 }
@@ -121,7 +118,7 @@ Singleton {
 
                         onActiveChanged: {
                             if (!active) {
-                                view.setPositon();
+                                view.setPosition();
                             }
                         }
                     }
@@ -130,18 +127,17 @@ Singleton {
                 LauncherManager {
                     id: manager
 
-                    property real centerX: { 
-                        if (ShellSettings.sizing.launcherPosition.centerX === -1)
-                            return panel.screen.width / 2 
-                        else 
-                            return ShellSettings.sizing.launcherPosition.centerX
+                    property real centerX: {
+                        const position = ShellSettings.launcherPositionFor(panel.screen);
+                        if (position.centerX === -1)
+                            return panel.screen.width / 2;
+                        return position.centerX;
                     }
 
                     model: [
                         ApplicationLauncher {
                             onAccepted: persist.launcherOpen = false
                         },
-                        Chat {},
                         Settings {}
                     ]
 
@@ -179,46 +175,6 @@ Singleton {
                 }
             }
         }
-    }
-
-    LazyLoader {
-        active: persist.chatFloatingOpen
-
-        FloatingWindow {
-            id: chatWindow
-
-            visible: true
-            color: "transparent"
-            title: "Nixi Chat"
-            minimumSize: Qt.size(400, 300)
-            implicitWidth: ShellSettings.sizing.chatSize.width
-            implicitHeight: ShellSettings.sizing.chatSize.height
-
-            onVisibleChanged: {
-                if (!visible)
-                    persist.chatFloatingOpen = false;
-            }
-
-            StyledRectangle {
-                color: ShellSettings.colors.active.window
-                clip: true
-                anchors.fill: parent
-
-                ChatManager {
-                    floating: true
-                    anchors.fill: parent
-                }
-            }
-        }
-    }
-
-    function openFloatingChat(): void {
-        persist.chatFloatingOpen = true;
-        persist.launcherOpen = false;
-    }
-
-    function closeFloatingChat(): void {
-        persist.chatFloatingOpen = false;
     }
 
     function init() {

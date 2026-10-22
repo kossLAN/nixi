@@ -18,6 +18,9 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Normal
 
+    // Take the keyboard only while a visible toast has its reply editor open
+    WlrLayershell.keyboardFocus: Notifications.notifications.some(n => n.replying && !n.hidden) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
     anchors {
         top: true
         bottom: true

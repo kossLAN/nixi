@@ -12,14 +12,11 @@ SettingsBacker {
 
     enabled: ShellSettings.settings.gsrEnabled
 
-    summary: "Screen Recording"
+    summary: "gpu-screen-recorder capture and replay"
     label: "Recording"
 
     content: Item {
         id: menu
-
-        property real cardHeight: 44
-        property real tallCardHeight: 48
 
         function audioDevices() {
             if (GpuScreenRecord.config.audioInput === "")
@@ -51,13 +48,13 @@ SettingsBacker {
 
             anchors {
                 fill: parent
-                margins: 8
+                margins: ShellSettings.tokens.padPanel
             }
 
             ColumnLayout {
                 id: settingsContent
 
-                spacing: 8
+                spacing: 16
                 width: scrollView.width
 
                 SettingsSection {
@@ -65,7 +62,7 @@ SettingsBacker {
 
                     SettingsCard {
                         title: "Show Cursor"
-                        summary: "Include cursor in recording"
+                        icon: "edit-select"
 
                         controls: ToggleSwitch {
                             checked: GpuScreenRecord.config.cursor
@@ -78,12 +75,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Capture"
-                        summary: "What to record"
+                        icon: "media-record"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -104,12 +100,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "FPS"
-                        summary: "Frames per second"
+                        icon: "kt-speed-limits"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -126,12 +121,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Resolution"
-                        summary: "Output resolution limit (0x0 for original)"
+                        icon: "video-display-symbolic"
 
                         controls: StyledTextInput {
                             text: GpuScreenRecord.config.size
@@ -142,7 +136,6 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     Layout.fillWidth: true
@@ -153,7 +146,7 @@ SettingsBacker {
 
                     SettingsCard {
                         title: "Codec"
-                        summary: "Video codec for encoding"
+                        icon: "preferences-color-symbolic"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -186,12 +179,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Quality"
-                        summary: "Encoding quality preset"
+                        icon: "tools"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -220,12 +212,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Container"
-                        summary: "Output file format"
+                        icon: "package-x-generic-symbolic"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -254,7 +245,6 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     Layout.fillWidth: true
@@ -265,7 +255,7 @@ SettingsBacker {
 
                     SettingsCard {
                         title: "Buffer Size"
-                        summary: "Replay buffer duration (0 = recording mode)"
+                        icon: "edit-undo-history"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -302,12 +292,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Storage"
-                        summary: "Where to keep replay buffer"
+                        icon: "drive-harddisk"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -328,7 +317,6 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     Layout.fillWidth: true
@@ -339,7 +327,7 @@ SettingsBacker {
 
                     SettingsCard {
                         title: "Output"
-                        summary: "Append default_output"
+                        icon: "audio-volume-high"
 
                         controls: RowLayout {
                             implicitWidth: 80
@@ -363,12 +351,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Input"
-                        summary: "Append default_input"
+                        icon: "audio-input-microphone"
 
                         controls: RowLayout {
                             implicitWidth: 80
@@ -392,12 +379,11 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     SettingsCard {
                         title: "Audio Codec"
-                        summary: "Audio encoding format"
+                        icon: "audio-x-generic-symbolic"
 
                         controls: StyledDropdown {
                             color: ShellSettings.colors.active.alternateBase
@@ -422,7 +408,6 @@ SettingsBacker {
                         }
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: menu.cardHeight
                     }
 
                     Layout.fillWidth: true

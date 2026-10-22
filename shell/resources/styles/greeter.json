@@ -1,0 +1,24 @@
+{
+  "theme": {
+    "colorScheme": "/etc/xdg/quickshell/resources/styles/Nixi.colors",
+    "iconTheme": "Papirus-Dark",
+    "style": "Breeze",
+    "quickStyle": "org.kde.breeze",
+    "font": {
+      "family": "Geist",
+      "size": 10,
+      "weight": -1
+    },
+    "fontFixed": {
+      "family": "JetBrains Mono",
+      "size": 10,
+      "weight": -1
+    }
+  },
+  "misc": {
+    "singleClickActivate": false,
+    "menusHaveIcons": true,
+    "shortcutsForContextMenus": true,
+    "dialogTheme": "xdgdesktopportal"
+  }
+}

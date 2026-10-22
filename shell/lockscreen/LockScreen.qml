@@ -21,6 +21,7 @@ Singleton {
         target: "lockscreen"
 
         function lock(): void {
+            context.state.activeScreen = "";
             persist.locked = true;
         }
     }
@@ -43,9 +44,12 @@ Singleton {
         locked: persist.locked
 
         WlSessionLockSurface {
+            id: surface
+
             LockSurface {
                 state: context.state
-                wallpaper: "root:resources/general/greeter.jpg"
+                screenName: surface.screen?.name ?? ""
+                wallpaper: ShellSettings.settings.wallpaperUrl || "root:resources/general/greeter.jpg"
                 anchors.fill: parent
             }
         }

@@ -32,7 +32,8 @@ StyledRectangle {
         blocking: true
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
-        onHoveredChanged: if (root.backer) root.backer.hovered = hovered
+        onHoveredChanged: if (root.backer)
+            root.backer.hovered = hovered
     }
 
     WrapperItem {
@@ -46,8 +47,7 @@ StyledRectangle {
             Loader {
                 active: root.backer?.icon ?? false
                 sourceComponent: root.backer?.icon ?? null
-
-                onLoaded: visible = item.visible
+                visible: active
 
                 Layout.alignment: Qt.AlignTop
             }
@@ -70,7 +70,7 @@ StyledRectangle {
                     Text {
                         id: summaryText
                         text: root.backer?.summary ?? ""
-                        color: ShellSettings.colors.active.text
+                        color: ShellSettings.colors.active.windowText
                         font.pixelSize: 14
                         font.weight: Font.Medium
                         elide: Text.ElideRight
@@ -97,6 +97,14 @@ StyledRectangle {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                }
+
+                // Inline reply (chat notifications)
+                Loader {
+                    active: root.backer?.inlineReply ?? false
+                    sourceComponent: root.backer?.inlineReply ?? null
+
+                    Layout.fillWidth: true
                 }
             }
         }

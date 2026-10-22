@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Qt.labs.folderlistmodel
-import Quickshell
 import Quickshell.Widgets
 
 import qs
@@ -51,7 +50,8 @@ ColumnLayout {
 
         IconButton {
             implicitSize: 24
-            source: Quickshell.iconPath(root.picker._sortReversed ? "view-sort-descending" : "view-sort-ascending")
+            iconSize: 19
+            icon: root.picker._sortReversed ? "view-sort-descending" : "view-sort-ascending"
             onClicked: root.picker._sortReversed = !root.picker._sortReversed
         }
 

@@ -6,9 +6,9 @@ MouseArea {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    property real radius: 10
+    property real radius: ShellSettings.tokens.radiusControl
     property bool checked: false
-    property var hoverColor: ShellSettings.colors.inactive.accent
+    property var hoverColor: ShellSettings.tokens.hover
     property var color: "transparent"
 
     Rectangle {

@@ -1,6 +1,5 @@
 {
   pkgs ? import <nixpkgs> { },
-  microtex ? pkgs.callPackage ./microtex.nix { },
 }:
 pkgs.mkShell {
   buildInputs = with pkgs; [
@@ -9,10 +8,10 @@ pkgs.mkShell {
     pkg-config
     qt6.qtbase
     qt6.qtdeclarative
+    kdePackages.kiconthemes
     qt6.qtwayland
     wayland
-    microtex
-    tinyxml-2
+    pipewire
   ];
 
   nativeBuildInputs = with pkgs; [

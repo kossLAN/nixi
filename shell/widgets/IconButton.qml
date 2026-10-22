@@ -1,46 +1,32 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import Quickshell.Widgets
+import qs
 
 StyledMouseArea {
     id: root
 
-    property string source
-    property var implicitSize: 24
-    property var padding: 0
-    property var radius: 20
-    property color iconColor: "transparent"
-    property bool colorizeIcon: iconColor != Qt.color("transparent")
+    property string icon
+    property string iconSource
+    property real implicitSize: 24
+    property real iconSize: ShellSettings.tokens.iconSmall
+    property color iconColor: ShellSettings.colors.active.windowText
 
+    radius: height / 2
     implicitWidth: implicitSize
     implicitHeight: implicitSize
 
-    IconImage {
-        id: iconImage
-        source: root.source
-        visible: !root.colorizeIcon
-
-        anchors {
-            fill: parent
-            margins: root.padding
-        }
-    }
-
-    IconImage {
-        id: iconImageColorized
-        source: root.source
-        visible: false
-
-        anchors {
-            fill: parent
-            margins: root.padding
-        }
-    }
-
-    ColorOverlay {
-        anchors.fill: iconImageColorized
-        source: iconImageColorized
+    StyledIcon {
+        icon: root.icon
         color: root.iconColor
-        visible: root.colorizeIcon
+        implicitSize: root.iconSize
+        visible: root.iconSource === ""
+        anchors.centerIn: parent
+    }
+
+    IconImage {
+        source: root.iconSource
+        implicitSize: root.iconSize
+        visible: root.iconSource !== ""
+        anchors.centerIn: parent
     }
 }

@@ -28,8 +28,8 @@ public:
 	int captureHeight() const;
 	QString screenRects() const;
 
-	// Capture all Wayland outputs into a combined image, save to temp path
-	Q_INVOKABLE void captureAll();
+	// Capture the requested Wayland output, or the active output when omitted.
+	Q_INVOKABLE void captureAll(const QString& outputName = QString());
 
 	// Crop the last capture and save to destPath. w/h <= 0 = full image.
 	Q_INVOKABLE bool saveCropped(

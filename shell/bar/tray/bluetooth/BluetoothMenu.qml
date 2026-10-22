@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Widgets
 import Quickshell.Bluetooth
 
@@ -16,70 +15,106 @@ TrayBacker {
     trayId: "bluetooth"
     enabled: ShellSettings.settings.bluetoothEnabled
 
-    icon: {
-        if (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled) {
-            return Quickshell.iconPath("bluetooth-online");
-        } else {
-            return Quickshell.iconPath("bluetooth-offline");
-        }
-    }
+    property BluetoothAdapter adapter: Bluetooth.defaultAdapter
+
+    iconSource: `root:resources/icons/papirus/${root.adapter?.enabled ? "bluetooth-active" : "bluetooth-disabled"}.svg`
 
     button: StyledMouseArea {
         onClicked: root.clicked()
 
-        IconImage {
-            source: root.icon
-
-            anchors {
-                fill: parent
-                margins: 1
-            }
-        }
-    }
-
-    menu: Item {
-        id: menu
-        implicitWidth: 300
-        implicitHeight: container.implicitHeight + (2 * container.anchors.margins)
-
-        property var entryHeight: 35
-
-        ColumnLayout {
-            id: container
-            spacing: 2
+        StyledIcon {
+            icon: root.adapter?.enabled ? "bluetooth-active" : "bluetooth-disabled"
 
             anchors {
                 fill: parent
                 margins: 4
             }
+        }
+    }
 
-            BluetoothCard {
-                adapter: Bluetooth.defaultAdapter
+    menu: PopupContent {
+        PopupHeader {
+            icon: root.adapter?.enabled ? "bluetooth-active" : "bluetooth-disabled"
+            title: "Bluetooth"
 
-                Layout.fillWidth: true
-                Layout.preferredHeight: menu.entryHeight
+            subtitle: {
+                if (!root.adapter)
+                    return "No Adapter";
+
+                return `${root.adapter.adapterId} · ${root.adapter.enabled ? "Powered on" : "Powered off"}`;
             }
 
-            StyledListView {
-                id: appList
-                spacing: 2
-                model: Bluetooth.devices
-                clip: true
+            Layout.fillWidth: true
 
-                Layout.fillWidth: true
-                Layout.preferredHeight: {
-                    const entryHeight = Math.min(8, Bluetooth.devices && Bluetooth.devices.values ? Bluetooth.devices.values.length : 0);
+            IconButton {
+                id: discoverButton
+                icon: root.adapter?.discovering ? "view-refresh" : "edit-find"
+                implicitSize: ShellSettings.tokens.iconSlot
+                iconSize: 16
+                enabled: root.adapter !== null
 
-                    return entryHeight * (menu.entryHeight + appList.spacing);
+                onClicked: {
+                    if (root.adapter) {
+                        root.adapter.discovering = !root.adapter.discovering;
+                    }
                 }
 
-                delegate: BluetoothCard {
-                    device: modelData
-                    width: ListView.view.width
-                    height: menu.entryHeight
+                Timer {
+                    interval: 15000
+                    running: root.adapter?.discovering ?? false
 
-                    required property BluetoothDevice modelData
+                    onTriggered: {
+                        if (root.adapter) {
+                            root.adapter.discovering = false;
+                        }
+                    }
                 }
+
+                NumberAnimation on rotation {
+                    from: 0
+                    to: 360
+                    duration: 900
+                    loops: Animation.Infinite
+                    running: root.adapter?.discovering ?? false
+                    onRunningChanged: {
+                        if (!running)
+                            discoverButton.rotation = 0;
+                    }
+                }
+            }
+
+            ToggleSwitch {
+                enabled: root.adapter !== null
+                checked: root.adapter?.enabled ?? false
+
+                onCheckedChanged: {
+                    if (root.adapter && root.adapter.enabled !== checked) {
+                        root.adapter.enabled = checked;
+                    }
+                }
+            }
+        }
+
+        StyledListView {
+            id: deviceList
+            spacing: ShellSettings.tokens.gapRow
+            model: Bluetooth.devices
+            clip: true
+            visible: deviceList.count > 0
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: {
+                const entryCount = Math.min(8, Bluetooth.devices && Bluetooth.devices.values ? Bluetooth.devices.values.length : 0);
+
+                return entryCount * ShellSettings.tokens.rowList + Math.max(0, entryCount - 1) * deviceList.spacing;
+            }
+
+            delegate: BluetoothCard {
+                device: modelData
+                width: ListView.view.width
+                height: ShellSettings.tokens.rowList
+
+                required property BluetoothDevice modelData
             }
         }
     }

@@ -58,6 +58,7 @@ Item {
             StyledText {
                 text: root.displayText
                 elide: Text.ElideRight
+                textColor: ShellSettings.colors.active.buttonText
                 Layout.fillWidth: true
             }
 
@@ -144,7 +145,15 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.leftMargin: 8
-                        color: ShellSettings.colors.active.text
+                        color: {
+                            if (itemMouse.containsMouse)
+                                return ShellSettings.colors.active.highlightedText;
+
+                            if (itemDelegate.modelData.value === root.currentValue)
+                                return ShellSettings.colors.inactive.highlightedText;
+
+                            return ShellSettings.colors.active.text;
+                        }
                     }
 
                     MouseArea {

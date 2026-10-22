@@ -1,17 +1,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Greetd
-import qs
 import qs.lockscreen
 
 Scope {
     id: root
 
     property LockState state: LockState {
-        session: ShellSettings.system.session || Quickshell.env("GREETER_SESSION") || "start-hyprland"
-
-        onSessionChanged: ShellSettings.system.session = session
-
         onTryUnlock: {
             this.unlockInProgress = true;
 

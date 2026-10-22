@@ -4,7 +4,6 @@ pragma Singleton
 import QtQuick
 import QtQml.Models
 import Quickshell
-import Quickshell.Io
 
 Singleton {
     id: root
@@ -12,22 +11,7 @@ Singleton {
     property bool blockToasts: false
     property alias doNotDisturb: persist.doNotDisturb
     property bool centerOpen: false
-
-    IpcHandler {
-        target: "notifications"
-
-        function open(): void {
-            root.centerOpen = true;
-        }
-
-        function close(): void {
-            root.centerOpen = false;
-        }
-
-        function toggle(): void {
-            root.centerOpen = !root.centerOpen;
-        }
-    }
+    property string centerScreenName: ""
 
     PersistentProperties {
         id: persist
@@ -62,6 +46,33 @@ Singleton {
 
     property list<NotificationBacker> notifications: []
 
+    function openCenter(screenName: string): void {
+        root.centerScreenName = screenName;
+        root.centerOpen = true;
+    }
+
+    function closeCenter(): void {
+        root.centerOpen = false;
+        root.centerScreenName = "";
+    }
+
+    function closeCenterForScreen(screenName: string): void {
+        if (root.centerScreenName === screenName)
+            root.closeCenter();
+    }
+
+    function toggleCenter(screenName: string): void {
+        if (root.centerOpen && root.centerScreenName === screenName) {
+            root.closeCenter();
+        } else {
+            root.openCenter(screenName);
+        }
+    }
+
+    function centerVisibleOn(screenName: string): bool {
+        return root.centerOpen && root.centerScreenName === screenName;
+    }
+
     function createNotification(component, properties) {
         const notification = component.createObject(root, properties ?? {});
 
@@ -80,7 +91,7 @@ Singleton {
             return;
 
         notification.notificationId = ++notificationId;
-        notifications.push(notification);
+        root.notifications = [...root.notifications, notification];
 
         // If we block toasts don't spawn a toast, and set backer to hidden state
         if (root.doNotDisturb || root.blockToasts) {

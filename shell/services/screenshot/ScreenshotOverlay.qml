@@ -42,6 +42,12 @@ Scope {
             return [];
         }
     }
+    readonly property var capturedScreens: {
+        const screens = [...Quickshell.screens];
+        const names = (root.parsedScreenRects || []).map(rect => rect.name).filter(name => name);
+        const matched = names.length > 0 ? screens.filter(screen => names.includes(root.screenName(screen))) : [];
+        return matched.length > 0 ? matched : screens;
+    }
 
     function screenName(screen: var): string {
         return screen && screen.name ? screen.name : "";
@@ -72,7 +78,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: root.capturedScreens
 
         delegate: PanelWindow {
             id: win
@@ -297,13 +303,13 @@ Scope {
                     id: toolbar
                     visible: win.isActive && root.selectionDone
 
-                    readonly property real tbW: tbRow.implicitWidth + 24
-                    readonly property real tbH: 52
+                    readonly property real tbW: tbRow.implicitWidth + 8
+                    readonly property real tbH: tbRow.implicitHeight + 8
                     width: tbW
                     height: tbH
 
                     color: Qt.rgba(0.08, 0.08, 0.08, 0.88)
-                    radius: 10
+                    radius: ShellSettings.tokens.radiusSurface
                     border.color: Qt.rgba(1, 1, 1, 0.12)
                     border.width: 1
 
@@ -318,68 +324,71 @@ Scope {
                         anchors.centerIn: parent
                         spacing: 2
 
-                        StyledButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            checked: root.penMode
-                            hoverColor: ShellSettings.colors.active.highlight
+                        StyledMouseArea {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            color: root.penMode ? ShellSettings.colors.active.accent : "transparent"
+                            hoverColor: root.penMode ? ShellSettings.colors.active.accent : ShellSettings.tokens.hover
                             onClicked: root.penMode = !root.penMode
 
-                            IconImage {
+                            StyledIcon {
                                 anchors.centerIn: parent
-                                source: Quickshell.iconPath("draw-freehand")
+                                icon: "draw-freehand"
+                                color: root.penMode ? ShellSettings.colors.active.highlightedText : ShellSettings.colors.active.windowText
                                 implicitSize: 18
                             }
                         }
 
-                        StyledButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            checked: Screenshot.config.roundCorners
-                            hoverColor: ShellSettings.colors.active.highlight
+                        StyledMouseArea {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            color: Screenshot.config.roundCorners ? ShellSettings.colors.active.accent : "transparent"
+                            hoverColor: Screenshot.config.roundCorners ? ShellSettings.colors.active.accent : ShellSettings.tokens.hover
                             onClicked: Screenshot.config.roundCorners = !Screenshot.config.roundCorners
 
-                            IconImage {
+                            StyledIcon {
                                 anchors.centerIn: parent
-                                source: Quickshell.iconPath("transform-affect-rounded-corners")
+                                icon: "tool-roundedrect-symbolic"
+                                color: Screenshot.config.roundCorners ? ShellSettings.colors.active.highlightedText : ShellSettings.colors.active.windowText
                                 implicitSize: 18
                             }
                         }
 
-                        StyledButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            checked: Screenshot.config.shadowEnabled
-                            hoverColor: ShellSettings.colors.active.highlight
+                        StyledMouseArea {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            color: Screenshot.config.shadowEnabled ? ShellSettings.colors.active.accent : "transparent"
+                            hoverColor: Screenshot.config.shadowEnabled ? ShellSettings.colors.active.accent : ShellSettings.tokens.hover
                             onClicked: Screenshot.config.shadowEnabled = !Screenshot.config.shadowEnabled
 
-                            IconImage {
+                            StyledIcon {
                                 anchors.centerIn: parent
-                                source: Quickshell.iconPath("blurfx")
+                                icon: "edit-opacity"
+                                color: Screenshot.config.shadowEnabled ? ShellSettings.colors.active.highlightedText : ShellSettings.colors.active.windowText
                                 implicitSize: 18
                             }
                         }
 
-                        StyledButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
+                        StyledMouseArea {
+                            implicitWidth: 28
+                            implicitHeight: 28
                             onClicked: content.confirm()
 
-                            IconImage {
+                            StyledIcon {
                                 anchors.centerIn: parent
-                                source: Quickshell.iconPath("check-filled")
+                                icon: "check-filled"
                                 implicitSize: 18
                             }
                         }
 
-                        StyledButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
+                        StyledMouseArea {
+                            implicitWidth: 28
+                            implicitHeight: 28
                             onClicked: root.cancelled()
 
-                            IconImage {
+                            StyledIcon {
                                 anchors.centerIn: parent
-                                source: Quickshell.iconPath("dialog-close")
+                                icon: "dialog-close"
                                 implicitSize: 18
                             }
                         }

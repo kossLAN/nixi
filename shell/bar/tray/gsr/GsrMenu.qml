@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 
 import qs
 import qs.widgets
@@ -15,7 +14,7 @@ TrayBacker {
     id: root
 
     trayId: "gsr"
-    icon: Quickshell.iconPath("media-record")
+    iconSource: Quickshell.iconPath("media-record")
 
     button: StyledMouseArea {
         onClicked: root.clicked()
@@ -30,144 +29,92 @@ TrayBacker {
         }
     }
 
-    menu: Item {
-        id: menu
+    menu: PopupContent {
         implicitWidth: 280
-        implicitHeight: container.implicitHeight + (2 * container.anchors.margins)
 
-        property real entryHeight: 32
+        TopBar {
+            enabled: !GpuScreenRecord.isRunning
+            opacity: enabled ? 1 : 0.5
+            color: ShellSettings.colors.active.base
+            currentIndex: GpuScreenRecord.isReplayMode ? 1 : 0
+            model: [
+                {
+                    icon: "simplescreenrecorder-panel",
+                    label: "Record"
+                },
+                {
+                    icon: "media-playlist-repeat",
+                    label: "Replay"
+                }
+            ]
 
-        ColumnLayout {
-            id: container
+            onActivated: index => {
+                if (index === 0)
+                    GpuScreenRecord.config.replayBufferSize = 0;
+                else if (!GpuScreenRecord.isReplayMode)
+                    GpuScreenRecord.config.replayBufferSize = 30;
+            }
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+        }
+
+        RowLayout {
             spacing: 4
 
-            anchors {
-                fill: parent
-                margins: 8
-            }
+            Layout.fillWidth: true
+            Layout.preferredHeight: 28
 
-            RowLayout {
-                spacing: 8
-                Layout.fillWidth: true
-                // Layout.margins: 4
-
-                GsrIcon {
-                    running: GpuScreenRecord.isRunning
-
-                    Layout.preferredHeight: 16
-                    Layout.preferredWidth: 16
-                    Layout.leftMargin: 8
-                    Layout.rightMargin: 8
-                }
-
-                ColumnLayout {
-                    spacing: 0
-                    Layout.fillWidth: true
-
-                    StyledText {
-                        color: ShellSettings.colors.active.windowText
-                        text: GpuScreenRecord.isRunning ? (GpuScreenRecord.isReplayMode ? "Replay Active" : "Recording") : "Screen Recorder"
-                    }
-
-                    StyledText {
-                        color: ShellSettings.colors.active.windowText.darker(1.5)
-                        text: GpuScreenRecord.isRunning ? `${GpuScreenRecord.config.codec.toUpperCase()} ${GpuScreenRecord.config.fps}fps` : "Click to start"
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                ToggleSwitch {
-                    checked: GpuScreenRecord.config.enabled
-                    onCheckedChanged: {
-                        GpuScreenRecord.config.enabled = checked;
-                    }
-                }
-            }
-
-            // Save replay button
             StyledMouseArea {
-                id: saveReplayButton
                 visible: GpuScreenRecord.isRunning && GpuScreenRecord.isReplayMode
-                color: containsMouse ? ShellSettings.colors.active.highlight : ShellSettings.colors.active.button
-                radius: 8
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: menu.entryHeight
-
+                color: ShellSettings.tokens.hover
+                hoverColor: ShellSettings.colors.active.light
                 onClicked: GpuScreenRecord.saveReplay()
 
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
                 RowLayout {
-                    spacing: 8
+                    spacing: 6
+                    anchors.centerIn: parent
 
-                    anchors {
-                        fill: parent
-                        margins: 4
-                        rightMargin: 8
-                    }
-
-                    IconImage {
-                        source: Quickshell.iconPath("document-save")
-                        implicitWidth: 24
-                        implicitHeight: 24
+                    StyledIcon {
+                        icon: "document-save"
+                        implicitSize: ShellSettings.tokens.iconSmall
                     }
 
                     StyledText {
-                        color: ShellSettings.colors.active.windowText
-                        text: "Save Replay"
-                        Layout.fillWidth: true
-                    }
-
-                    StyledText {
-                        color: ShellSettings.colors.active.windowText.darker(1.25)
-                        text: `${GpuScreenRecord.config.replayBufferSize}s`
+                        text: `Save Last ${GpuScreenRecord.config.replayBufferSize}s`
                     }
                 }
             }
 
-            // Mode toggle
             StyledMouseArea {
-                id: modeToggle
-                color: containsMouse ? ShellSettings.colors.active.light : "transparent"
-                radius: 8
+                color: GpuScreenRecord.isRunning ? ShellSettings.tokens.dangerTint : ShellSettings.tokens.hover
+                hoverColor: GpuScreenRecord.isRunning ? Qt.alpha(ShellSettings.colors.extra.close, 0.24) : ShellSettings.colors.active.light
+                onClicked: GpuScreenRecord.toggle()
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: menu.entryHeight
+                Layout.fillHeight: true
 
                 RowLayout {
-                    spacing: 8
+                    spacing: 6
+                    anchors.centerIn: parent
 
-                    anchors {
-                        fill: parent
-                        margins: 4
-                        rightMargin: 8
-                    }
-
-                    IconImage {
-                        source: Quickshell.iconPath(GpuScreenRecord.isReplayMode ? "media-playlist-repeat" : "camera-ready")
-                        implicitWidth: 24
-                        implicitHeight: 24
+                    StyledIcon {
+                        icon: GpuScreenRecord.isRunning ? "media-playback-stop" : "media-record"
+                        color: ShellSettings.colors.extra.close
+                        implicitSize: ShellSettings.tokens.iconSmall
                     }
 
                     StyledText {
-                        color: ShellSettings.colors.active.windowText
-                        text: "Mode"
-                        Layout.fillWidth: true
-                    }
+                        text: {
+                            if (GpuScreenRecord.isRunning)
+                                return GpuScreenRecord.isReplayMode ? "Stop" : "Stop Recording";
 
-                    StyledText {
-                        color: ShellSettings.colors.active.windowText.darker(1.25)
-                        text: GpuScreenRecord.isReplayMode ? "Replay" : "Record"
-                    }
-                }
-
-                onClicked: {
-                    if (GpuScreenRecord.config.replayBufferSize > 0) {
-                        GpuScreenRecord.config.replayBufferSize = 0;
-                    } else {
-                        GpuScreenRecord.config.replayBufferSize = 30;
+                            return GpuScreenRecord.isReplayMode ? "Start Replay Buffer" : "Start Recording";
+                        }
+                        color: GpuScreenRecord.isRunning ? ShellSettings.colors.extra.close : ShellSettings.colors.active.windowText
                     }
                 }
             }

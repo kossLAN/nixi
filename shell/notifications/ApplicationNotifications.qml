@@ -10,6 +10,7 @@ Scope {
         actionsSupported: true
         imageSupported: true
         persistenceSupported: true
+        inlineReplySupported: true
     }
 
     Connections {

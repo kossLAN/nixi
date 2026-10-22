@@ -1,14 +1,13 @@
 {
-  callPackage,
   stdenv,
   cmake,
+  kdePackages,
   pkg-config,
+  pipewire,
   qt6,
   wayland,
   wayland-scanner,
   wlr-protocols,
-  microtex ? callPackage ./microtex.nix { },
-  tinyxml-2,
 }:
 stdenv.mkDerivation {
   name = "utils-plugin";
@@ -17,10 +16,10 @@ stdenv.mkDerivation {
   buildInputs = [
     qt6.qtbase
     qt6.qtdeclarative
+    kdePackages.kiconthemes
     qt6.qtwayland
     wayland
-    microtex
-    tinyxml-2
+    pipewire
   ];
 
   nativeBuildInputs = [
@@ -30,7 +29,6 @@ stdenv.mkDerivation {
   ];
 
   cmakeFlags = [
-    "-DMICROTEX_RES_DIR=${microtex}/share/microtex/res"
     "-DWLR_PROTOCOLS_DIR=${wlr-protocols}/share/wlr-protocols"
   ];
 

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 
 import qs
 import qs.widgets
@@ -14,11 +13,11 @@ Item {
     signal finished
 
     IconButton {
-        source: Quickshell.iconPath("window-close")
+        icon: "window-close"
+        iconSize: 12
         color: ShellSettings.colors.active.light
         hoverColor: ShellSettings.colors.extra.close
         onClicked: root.clicked()
-        padding: 2
 
         anchors {
             fill: parent

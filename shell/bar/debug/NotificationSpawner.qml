@@ -16,8 +16,7 @@ StyledMouseArea {
     // mutiple toasts for one backer
     onClicked: Notifications.createNotification(notification)
 
-    IconImage {
-        id: icon
+    StyledIcon {
         anchors.fill: parent
         source: Quickshell.iconPath("settings")
     }
@@ -26,7 +25,7 @@ StyledMouseArea {
         id: toast
 
         summary: "Lorem Ipsum is simply dummy text of the printing and typesetting industry"
-        iconSource: Quickshell.iconPath("settings")
+        bodyText: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
 
         body: Text {
             color: ShellSettings.colors.active.text.darker(1.25)
@@ -36,18 +35,18 @@ StyledMouseArea {
             elide: Text.ElideRight
             maximumLineCount: 4
 
-            text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+            text: toast.bodyText
         }
 
-        icon: IconImage {
-            source: Quickshell.iconPath("settings")
-            implicitSize: 36
+        icon: NotificationIcon {
+            glyph: "tools-report-bug"
         }
 
         buttons: IconButton {
-            color: ShellSettings.colors.active.light
-            source: Quickshell.iconPath("window-close")
+            icon: "window-close"
             implicitSize: 16
+            iconSize: 12
+            color: ShellSettings.colors.active.light
             onClicked: toast.hide()
         }
     }
