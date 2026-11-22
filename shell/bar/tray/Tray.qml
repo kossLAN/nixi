@@ -13,6 +13,7 @@ import qs.bar.tray.bluetooth
 import qs.bar.tray.wifi
 import qs.bar.tray.gsr
 import qs.bar.tray.sysmon
+import qs.bar.tray.compass
 
 Rectangle {
     id: root
@@ -24,6 +25,7 @@ Rectangle {
         GsrMenu {},
         BluetoothMenu {},
         WifiMenu {},
+        CompassMenu {},
         PowerMenu {},
         VolumeIndicator {},
         CpuGauge {},

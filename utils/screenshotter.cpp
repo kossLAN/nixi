@@ -147,7 +147,6 @@ struct OutputInfo {
 	int32_t y = 0;
 	int32_t modeW = 0;
 	int32_t modeH = 0;
-	int32_t transform = WL_OUTPUT_TRANSFORM_NORMAL;
 	int32_t scale = 1;
 	bool done = false;
 };
@@ -162,12 +161,11 @@ static void out_on_geometry(
     int32_t /*subpixel*/,
     const char* /*make*/,
     const char* /*model*/,
-    int32_t transform
+    int32_t /*transform*/
 ) {
 	auto* oi = static_cast<OutputInfo*>(data);
 	oi->x = x;
 	oi->y = y;
-	oi->transform = transform;
 }
 
 static void out_on_mode(
@@ -328,69 +326,6 @@ struct CapturedOutput {
 	QImage image;
 };
 
-static bool outputTransformSwapsAxes(int32_t transform) {
-	return (transform & WL_OUTPUT_TRANSFORM_90) != 0;
-}
-
-static QSize applyOutputTransformToSize(const QSize& size, int32_t transform) {
-	return outputTransformSwapsAxes(transform) ? QSize(size.height(), size.width()) : size;
-}
-
-static QImage applyOutputTransform(const QImage& image, int32_t transform) {
-	if (image.isNull() || transform == WL_OUTPUT_TRANSFORM_NORMAL) return image;
-
-	const QImage src = image.convertToFormat(QImage::Format_ARGB32);
-	const int sw = src.width();
-	const int sh = src.height();
-	const QSize dstSize = applyOutputTransformToSize(src.size(), transform);
-
-	QImage dst(dstSize, src.format());
-	for (int y = 0; y < sh; ++y) {
-		const auto* srcLine = reinterpret_cast<const QRgb*>(src.constScanLine(y));
-		for (int x = 0; x < sw; ++x) {
-			int dx = x;
-			int dy = y;
-
-			switch (transform) {
-			case WL_OUTPUT_TRANSFORM_90:
-				dx = sh - 1 - y;
-				dy = x;
-				break;
-			case WL_OUTPUT_TRANSFORM_180:
-				dx = sw - 1 - x;
-				dy = sh - 1 - y;
-				break;
-			case WL_OUTPUT_TRANSFORM_270:
-				dx = y;
-				dy = sw - 1 - x;
-				break;
-			case WL_OUTPUT_TRANSFORM_FLIPPED:
-				dx = sw - 1 - x;
-				dy = y;
-				break;
-			case WL_OUTPUT_TRANSFORM_FLIPPED_90:
-				dx = y;
-				dy = x;
-				break;
-			case WL_OUTPUT_TRANSFORM_FLIPPED_180:
-				dx = x;
-				dy = sh - 1 - y;
-				break;
-			case WL_OUTPUT_TRANSFORM_FLIPPED_270:
-				dx = sh - 1 - y;
-				dy = sw - 1 - x;
-				break;
-			default: break;
-			}
-
-			auto* dstLine = reinterpret_cast<QRgb*>(dst.scanLine(dy));
-			dstLine[dx] = srcLine[x];
-		}
-	}
-
-	return dst;
-}
-
 static const ScreenGeometry*
 matchScreen(const QList<ScreenGeometry>& screens, const OutputInfo* oi) {
 	if (!oi->name.isEmpty()) {
@@ -538,7 +473,6 @@ void Screenshotter::captureAll(const QString& outputName) {
 
 			QImage outputImg;
 			if (!captureOutput(rs.screecopyMgr, display, rs.shm, oi->output, false, outputImg)) continue;
-			outputImg = applyOutputTransform(outputImg, oi->transform);
 
 			const QRect logicalRect =
 			    match ? match->logicalRect

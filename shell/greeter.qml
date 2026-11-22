@@ -25,8 +25,11 @@ ShellRoot {
         locked: true
 
         WlSessionLockSurface {
+            id: surface
+
             LockSurface {
                 state: context.state
+                screenName: surface.screen?.name ?? ""
                 wallpaper: "root:resources/general/greeter.jpg"
                 anchors.fill: parent
             }

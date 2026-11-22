@@ -103,6 +103,24 @@ SettingsBacker {
                 }
 
                 SettingsCard {
+                    title: "Compass"
+                    subtitle: "Mesh VPN tray item"
+                    icon: "compass"
+
+                    controls: ToggleSwitch {
+                        checked: ShellSettings.settings.compassEnabled
+
+                        onCheckedChanged: {
+                            if (ShellSettings.settings.compassEnabled !== checked) {
+                                ShellSettings.settings.compassEnabled = checked;
+                            }
+                        }
+                    }
+
+                    Layout.fillWidth: true
+                }
+
+                SettingsCard {
                     title: "Screen Recording"
                     subtitle: "gpu-screen-recorder"
                     icon: "simplescreenrecorder-panel"

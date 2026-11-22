@@ -83,5 +83,10 @@ target_link_libraries(nixiutils
 	${PIPEWIRE_LIBRARIES}
 )
 
+add_executable(nixi-share-picker sharepicker.cpp)
+
+target_link_libraries(nixi-share-picker Qt6::Core Qt6::Network)
+
 install(TARGETS nixiutils DESTINATION lib/qt-6/qml/NixiUtils)
 install(FILES qmldir NoTabTextArea.qml DESTINATION lib/qt-6/qml/NixiUtils)
+install(TARGETS nixi-share-picker DESTINATION bin)

@@ -117,6 +117,7 @@ Singleton {
 
                 property bool barEnabled: true
                 property bool bluetoothEnabled: false
+                property bool compassEnabled: true
                 property bool searchEnabled: false
                 property bool controlCenterEnabled: true
                 property bool debugEnabled: false

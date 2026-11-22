@@ -18,6 +18,7 @@ import qs.services.idlehandler
 import qs.services.display
 import qs.services.popup
 import qs.services.polkit
+import qs.services.sharepicker
 import qs.services.calendar
 import qs.services.qtengine
 
@@ -31,6 +32,7 @@ ShellRoot {
         Launcher.init();
         Popup.init();
         Polkit.init();
+        SharePicker.init();
         LockScreen.init();
         Mpris.init();
         GpuScreenRecord.init();
